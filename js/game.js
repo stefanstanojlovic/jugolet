@@ -190,6 +190,8 @@
     $('progress').textContent = session.mode === 'endless' ? `${number}. pitanje` : `${number} od ${session.items.length}`;
     $('prompt').textContent = question.text;
     input.value = '';
+    hint(''); // poruka o odbijenom odgovoru ne sme da pređe na sledeće pitanje
+    $('question').classList.remove('is-shaking');
     drawPips();
     show('question');
     input.focus({ preventScroll: true });
@@ -272,7 +274,6 @@
 
     input.blur();
     drawPips();
-    $('question').classList.remove('is-shaking');
     $('tag-answer').textContent = outcome.label ?? 'Bez odgovora';
     $('tag-points').textContent = outcome.points ? `+${outcome.points}` : '';
     app.style.setProperty('--car', `${Scene.playSpot + 14}px`);
@@ -442,6 +443,7 @@
     $('leave-note').textContent = `Jugić je na ${Rules.formatAltitude(Rules.altitudeFor(session.points))}. Ovaj let neće biti sačuvan.`;
     $('leave').returnValue = 'no';
     $('leave').showModal();
+    $('stay').focus();
   }
 
   $('ways').addEventListener('click', (event) => {
