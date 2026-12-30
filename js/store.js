@@ -13,6 +13,7 @@ const Store = (() => {
     coins: 0,
     owned: [], // id svega što je kupljeno u garaži
     using: {}, // šta je na autu, po polici
+    stats: Stats.fresh(),
   });
 
   // Prima i pokvaren ili nepotpun zapis, i uvek vraća ispravan.
@@ -33,6 +34,8 @@ const Store = (() => {
       data.daily = { number: daily.number, answers: daily.answers, finished: Boolean(daily.finished) };
     }
     if (Number.isInteger(streak?.days) && Number.isInteger(streak?.last)) data.streak = { days: streak.days, last: streak.last };
+    data.stats = Stats.read(saved.stats);
+    data.stats.longest = Math.max(data.stats.longest, data.streak.days); // niz je stariji od statistike
     if (Array.isArray(recent)) data.recent = recent.filter((id) => typeof id === 'string').slice(-RECENT);
     if (typeof sound === 'boolean') data.sound = sound;
 
@@ -53,6 +56,7 @@ const Store = (() => {
     data.daily = { number, answers, finished };
     if (!finished || data.streak.last === number) return;
     data.streak = { days: data.streak.last === number - 1 ? data.streak.days + 1 : 1, last: number };
+    data.stats.longest = Math.max(data.stats.longest, data.streak.days);
   }
 
   // Niz važi i danas i sutradan, dok ne prođe ceo dan bez leta.

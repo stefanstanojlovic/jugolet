@@ -63,14 +63,14 @@
   function show(view) {
     if (app.dataset.view !== view) shownAt = performance.now();
     app.dataset.view = view;
-    for (const id of ['home', 'garage', 'question', 'verdict', 'result']) $(id).hidden = id !== view;
+    for (const id of ['home', 'stats', 'garage', 'question', 'verdict', 'result']) $(id).hidden = id !== view;
     $('tag').hidden = view !== 'flight';
     if (view !== 'flight' && view !== 'verdict') $('zone').hidden = true;
     const playing = view === 'question' || view === 'flight' || view === 'verdict';
     for (const id of ['odometer', 'pips', 'quit']) $(id).hidden = !playing;
-    $('how').hidden = view !== 'home';
+    $('how').hidden = $('stats-open').hidden = view !== 'home';
     $('streak').hidden = view !== 'home' || !Store.streakOn(data, today());
-    Scene.setStage(playing ? 'play' : view);
+    Scene.setStage(playing ? 'play' : view === 'stats' ? 'home' : view);
     Scene.setRuler(playing);
   }
 
@@ -277,7 +277,10 @@
     stopClock();
     const outcome = Session.answer(session, accepted);
     // coins i dnevni let se pamte odmah, pa se ne gube ni ako se stranica zatvori pre rezultata
-    if (outcome.over) session.earned = Garage.earn(data, session.points);
+    if (outcome.over) {
+      session.earned = Garage.earn(data, session.points);
+      Stats.add(data.stats, session, (question) => questionById.get(question)?.category.id);
+    }
     if (session.mode === 'daily') Store.saveDaily(data, session.number, session.answers, outcome.over);
     if (outcome.over || session.mode === 'daily') Store.save(data);
 
@@ -570,6 +573,67 @@
     }
   }
 
+  // --- Statistika ------------------------------------------------------------------------
+
+  function drawStats() {
+    const { stats, best } = data;
+    const { flights, average, ...ends } = Stats.summary(stats);
+    const days = (n) => `${n} ${Rules.plural(n, 'dan', 'dana', 'dana')}`;
+    const height = (total) => Rules.formatAltitude(Rules.altitudeFor(total));
+    const fact = (name, value, note) => {
+      const box = make('div');
+      box.append(make('dt', '', name), make('dd', 'stats__value', value));
+      if (note) box.append(make('dd', 'stats__note', note));
+      return box;
+    };
+
+    const { daily, classic, endless } = stats.flights;
+    $('stats-numbers').replaceChildren(
+      fact('Letovi', Rules.withDots(flights), `dnevni ${daily}, klasični ${classic}, beskrajni ${endless}`),
+      fact('Najviši let', height(Math.max(...Object.values(best)))),
+      fact('Prosečan let', average === null ? '–' : height(average), average === null ? '' : `${points(average)}, bez beskrajnih`),
+      fact('Niz', days(Store.streakOn(data, today())), `najduži: ${days(stats.longest)}`),
+    );
+    $('stats-empty').hidden = flights > 0;
+    $('stats-more').hidden = !flights;
+
+    const most = Math.max(1, ...Object.values(stats.tiers));
+    $('stats-tiers').replaceChildren(...Rules.TIERS.map(({ points: value }) => {
+      const count = stats.tiers[value];
+      const line = make('li');
+      const bar = make('span', 'stats__bar');
+      bar.dataset.points = value;
+      bar.style.setProperty('--part', count / most);
+      line.append(badge(value), bar, make('span', 'stats__count', `${Rules.withDots(count)}×`));
+      return line;
+    }));
+
+    const named = [['Najbolja', ends.best], ['Najslabija', ends.worst]].flatMap(([title, end]) => {
+      const category = end && QUESTIONS.find(({ id }) => id === end.id);
+      if (!category) return [];
+      const name = make('span', 'tab', category.name);
+      name.style.setProperty('--category', category.color);
+      const row = fact(title, '', `prosečno ${points(Math.round(end.average))}`);
+      row.children[1].append(name);
+      return row;
+    });
+    $('stats-categories').replaceChildren(...(named.length ? named : [make('div', 'stats__wait', 'Odigraj još koji let, pa će se videti najbolja i najslabija.')]));
+  }
+
+  function openStats() {
+    Sound.play('click');
+    drawStats();
+    show('stats');
+    $('stats').scrollTop = 0;
+    $('stats-close').focus({ preventScroll: true });
+  }
+
+  function closeStats() {
+    Sound.play('click');
+    goHome();
+    $('stats-open').focus({ preventScroll: true });
+  }
+
   // --- Dugmad ----------------------------------------------------------------------------
 
   function setSound(on) {
@@ -602,6 +666,8 @@
   $('garage-open').addEventListener('click', openGarage);
   $('result-garage').addEventListener('click', openGarage);
   $('garage-close').addEventListener('click', closeGarage);
+  $('stats-open').addEventListener('click', openStats);
+  $('stats-close').addEventListener('click', closeStats);
   $('buy').addEventListener('click', buy);
   $('quit').addEventListener('click', leave);
   $('leave').addEventListener('close', () => $('leave').returnValue === 'yes' && goHome());
@@ -627,9 +693,10 @@
     if (view === 'flight' && (key === 'Enter' || key === ' ')) Scene.hurry();
     // kucanje uvek ide u polje, i kad je pre toga kliknuto negde sa strane
     else if (view === 'question' && key.length === 1 && key !== ' ' && document.activeElement !== input) input.focus();
-    else if (key === 'Escape' && (session || view === 'garage')) {
+    else if (key === 'Escape' && (session || view === 'garage' || view === 'stats')) {
       event.preventDefault(); // inače bi isti pritisak odmah i zatvorio prozor
       if (view === 'garage') closeGarage();
+      else if (view === 'stats') closeStats();
       else if (view === 'result') goHome();
       else leave();
     }

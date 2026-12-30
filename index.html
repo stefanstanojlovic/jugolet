@@ -22,6 +22,10 @@
     <button class="link" id="how" type="button">Kako se igra</button>
     <div class="hud__tools">
       <p class="streak" id="streak" hidden></p>
+      <button class="tool tool--named" id="stats-open" type="button">
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 7h2v4H1zM5 4h2v7H5zM9 1h2v10H9z"/></svg>
+        <span>Statistika</span>
+      </button>
       <button class="tool" id="sound" type="button" aria-label="Zvuk" title="Zvuk" aria-pressed="true">
         <svg viewBox="0 0 14 12" aria-hidden="true"><path d="M1 4h2V3h1V2h1V1h2v10H5v-1H4V9H3V8H1z"/><path class="when-on" d="M9 4h1v4H9zM11 2h1v1h1v6h-1v1h-1V9h1V3h-1z"/><path class="when-off" d="M9 4h1v1h1v1h1V5h1V4h1v1h-1v1h-1v1h1v1h1v1h-1V8h-1V7h-1v1h-1v1H9V8h1V7h1V6h-1V5H9z"/></svg>
       </button>
@@ -86,6 +90,21 @@
         </div>
       </div>
       <div class="stand" id="stand" role="group" aria-label="Boja auta"></div>
+    </section>
+
+    <section class="slip stats" id="stats" aria-labelledby="stats-title" hidden>
+      <header class="stats__head">
+        <h2 id="stats-title">Statistika</h2>
+        <button class="button button--go" id="stats-close" type="button">Nazad</button>
+      </header>
+      <dl class="stats__numbers" id="stats-numbers"></dl>
+      <p class="stats__empty" id="stats-empty">Još nema završenih letova. Odleti jedan, pa se vrati po brojke.</p>
+      <div id="stats-more">
+        <h3 class="slip__label">Tvoji odgovori</h3>
+        <ul class="stats__tiers" id="stats-tiers"></ul>
+        <h3 class="slip__label">Kategorije</h3>
+        <dl class="stats__categories" id="stats-categories"></dl>
+      </div>
     </section>
 
     <form class="board question" id="question" novalidate hidden>
@@ -187,6 +206,7 @@
 <script src="js/rules.js"></script>
 <script src="js/session.js"></script>
 <script src="js/garage.js"></script>
+<script src="js/stats.js"></script>
 <script src="js/store.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/sprites.js"></script>

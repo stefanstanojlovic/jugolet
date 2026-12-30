@@ -81,6 +81,7 @@ Prosečan let donosi oko 34 coins, a savršen 70. Od toga se polazi za cene: sit
 | `js/match.js` | prepoznaje ukucan odgovor |
 | `js/rules.js` | poeni, visina, zone, izbor pitanja, tekst za deljenje |
 | `js/session.js` | tok jednog leta |
+| `js/stats.js` | statistika igrača: brojanje letova, odgovora i kategorija |
 | `js/garage.js` | roba u garaži, cene, zarada i kupovina |
 | `js/store.js` | rezultati, niz dana i kupljena roba, sačuvani u pregledaču |
 | `js/sprites.js`, `js/world.js`, `js/scene.js` | crtanje auta, balona, pejzaža, garaže i leta |

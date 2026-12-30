@@ -126,6 +126,15 @@ test('pokvaren zapis ne obara igru', () => {
   }
 });
 
+test('najduži niz ostaje i kad se niz prekine', () => {
+  const data = Store.read('{"streak":{"days":4,"last":4}}'); // zapis stariji od statistike
+  assert.equal(data.stats.longest, 4);
+  Store.saveDaily(data, 5, [], true);
+  Store.saveDaily(data, 9, [], true);
+  assert.equal(data.streak.days, 1);
+  assert.equal(data.stats.longest, 5);
+});
+
 test('zapis preživi čuvanje i čitanje', () => {
   const data = Store.read(null);
   Store.saveBest(data, 'endless', 900);
