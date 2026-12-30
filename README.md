@@ -2,6 +2,8 @@
 
 Igra pogađanja na srpskom, u pregledaču. Jugić vezan za balone leti u visinu, a diže ga svaki odgovor: što bi ga više ljudi reklo, to je let viši. Uzor je [Skyclimb](https://skyclimb.io/), a kod, crteži, zvuk i pitanja su napravljeni od nule.
 
+**Igraj: <https://stefanstanojlovic.github.io/jugolet/>**
+
 Glavna verzija je za računar. Na telefonu i tabletu igra ima svoj raspored.
 
 ## Pravila
@@ -35,6 +37,8 @@ node tools/server.js
 ```
 
 Igra je onda na <http://localhost:4173>. Nema pripreme ni prevođenja koda: na server se postavljaju `index.html`, `css` i `js`, takvi kakvi su.
+
+Javni link radi preko GitHub Pages i osvežava se sam posle svakog `git push` na granu `prva-verzija`, obično za minut ili dva.
 
 ## Testovi
 
