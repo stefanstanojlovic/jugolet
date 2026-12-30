@@ -21,12 +21,6 @@
     <div class="odometer" id="odometer" aria-hidden="true" hidden></div>
     <button class="link" id="how" type="button">Kako se igra</button>
     <div class="hud__tools">
-      <p class="streak" id="streak" hidden></p>
-      <button class="tool tool--named tool--tasks" id="tasks-open" type="button">
-        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h2v2H1zM5 1h6v2H5zM1 5h2v2H1zM5 5h6v2H5zM1 9h2v2H1zM5 9h6v2H5z"/></svg>
-        <span>Zadaci</span>
-        <strong id="tasks-count"></strong>
-      </button>
       <button class="tool tool--named" id="stats-open" type="button">
         <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 7h2v4H1zM5 4h2v7H5zM9 1h2v10H9z"/></svg>
         <span>Statistika</span>
@@ -69,7 +63,6 @@
             <span class="way__note">3 balona, pravac Mesec</span>
           </span>
         </button>
-        <button class="level level--home" id="home-level" type="button" title="Statistika"></button>
       </div>
       <button class="way way--garage" id="garage-open" type="button">
         <span class="way__plate">
@@ -77,6 +70,23 @@
           <span class="way__note" id="garage-sum"></span>
         </span>
       </button>
+      <!-- Napredak: na računaru cela tabla, a na telefonu jedan red (.today__slim) -->
+      <aside class="today" aria-label="Napredak">
+        <button class="today__level" id="home-level" type="button" title="Statistika">
+          <span class="today__name"><span id="level-now"></span><span class="today__wide" id="level-title"></span><small class="today__wide" id="level-left"></small></span>
+          <span class="level__bar"><span class="level__fill" id="level-part"></span></span>
+        </button>
+        <p class="today__streak">
+          <span class="today__wide" id="streak"></span>
+          <span class="today__days today__wide" id="streak-days" aria-hidden="true"></span>
+          <span class="today__slim"><strong id="streak-count"></strong>niz</span>
+        </p>
+        <button class="today__tasks" id="tasks-open" type="button">
+          <span class="today__head today__wide">Zadaci za danas <small id="tasks-prize"></small></span>
+          <span class="today__list today__wide" id="tasks-today"></span>
+          <span class="today__slim"><strong id="tasks-count"></strong>zadaci</span>
+        </button>
+      </aside>
     </section>
 
     <section class="workshop" id="garage" aria-labelledby="garage-title" hidden>

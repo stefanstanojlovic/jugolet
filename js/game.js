@@ -109,8 +109,7 @@
     if (view !== 'flight' && view !== 'verdict') $('zone').hidden = true;
     const playing = view === 'question' || view === 'flight' || view === 'verdict';
     for (const id of ['odometer', 'pips', 'quit']) $(id).hidden = !playing;
-    $('how').hidden = $('tasks-open').hidden = $('stats-open').hidden = view !== 'home';
-    $('streak').hidden = view !== 'home' || !Store.streakOn(data, today());
+    $('how').hidden = $('stats-open').hidden = view !== 'home';
     Scene.setStage(playing ? 'play' : ['stats', 'pick', 'tasks'].includes(view) ? 'home' : view);
     Scene.setRuler(playing);
     Sound.background(playing ? 'sky' : ['home', 'pick', 'tasks', 'stats'].includes(view) ? 'village' : null);
@@ -133,21 +132,38 @@
         : `Nastavi od ${daily.answers.length + 1}. pitanja`;
     for (const mode of ['classic', 'endless']) {
       const best = data.best[mode];
-      $(`${mode}-far`).textContent = best ? Rules.formatAltitude(Rules.altitudeFor(best)) : '';
+      $(`${mode}-far`).replaceChildren(...(best ? [make('small', '', 'Rekord '), Rules.formatAltitude(Rules.altitudeFor(best))] : []));
     }
     $('garage-sum').textContent = data.coins ? coins(data.coins) : 'Doteraj auto';
-    const all = Stats.total(data.stats);
-    if ($('home-level').dataset.total !== String(all)) {
-      $('home-level').dataset.total = all;
-      drawLevel($('home-level'), all);
-    }
+    drawToday(number);
+  }
+
+  // Tabla sa napretkom: nivo, niz i zadaci za danas.
+  function drawToday(number) {
+    const now = Levels.at(Stats.total(data.stats));
+    $('level-now').textContent = `Nivo ${now.level}`;
+    $('level-title').textContent = `: ${now.title}`;
+    $('level-left').textContent = `još ${Rules.withDots(now.left)}`;
+    $('level-part').style.setProperty('--part', now.part);
+
+    const days = Store.streakOn(data, number);
+    const left = Garage.untilReward(days);
+    $('streak').replaceChildren(`Niz: ${daysText(days)}`, make('span', 'today__next', `, još ${left} do nagrade`));
+    $('streak-days').replaceChildren(...Array.from({ length: Garage.STREAK.days }, (_, i) => make('i', i < Garage.STREAK.days - left ? 'is-on' : '')));
+    $('streak-count').textContent = daysText(days);
+
     const tasks = Tasks.list(data, number);
     const ready = tasks.filter(({ done }) => done).length;
+    const all = ready === tasks.length;
     $('tasks-count').textContent = `${ready}/${tasks.length}`;
-    $('tasks-open').classList.toggle('is-done', ready === tasks.length);
+    $('tasks-prize').textContent = all ? 'Sva tri, svaka čast!' : `${coins(Tasks.COINS)} svaki, +${Tasks.ALL} za sva tri`;
+    $('tasks-today').replaceChildren(...tasks.map(({ task, value, done }) => {
+      const row = make('span', done ? 'today__task is-done' : 'today__task');
+      row.append(make('i'), make('span', '', task.text.replace('u kategoriji', 'u')), make('b', '', done ? 'Urađeno!' : `${Rules.withDots(value)}/${Rules.withDots(task.goal)}`));
+      return row;
+    }));
+    $('tasks-open').classList.toggle('is-done', all);
     $('tasks-open').setAttribute('aria-label', `Dnevni zadaci: urađeno ${ready} od ${tasks.length}`);
-    const days = Store.streakOn(data, number);
-    $('streak').replaceChildren(`Niz: ${days}`, make('span', 'streak__days', ` ${Rules.plural(days, 'dan', 'dana', 'dana')}`), make('span', 'streak__next', `, još ${Garage.untilReward(days)} do nagrade`));
   }
 
   // Ono što CSS ne može sam da izmeri: dokle je trava, a dokle auto u letu i u
