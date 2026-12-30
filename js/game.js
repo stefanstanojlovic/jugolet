@@ -34,6 +34,7 @@
   let flight = 0; // broj leta; sve što još čeka za neki raniji let se odbacuje
   let clock = null; // { ready, end } dok sat radi, inače null
   let zone = 0; // do koje zone je jugić stigao u ovom letu
+  let shownAt = 0; // kad je prikazan sadašnji deo stranice
 
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -56,6 +57,7 @@
   // --- Koji deo stranice se vidi ------------------------------------------------
 
   function show(view) {
+    if (app.dataset.view !== view) shownAt = performance.now();
     app.dataset.view = view;
     for (const id of ['home', 'question', 'verdict', 'result']) $(id).hidden = id !== view;
     $('tag').hidden = view !== 'flight';
@@ -67,6 +69,9 @@
     Scene.setStage(playing ? 'play' : view);
     Scene.setRuler(playing);
   }
+
+  // Brz dupli Enter ne sme da preskoči presudu ili rezultat.
+  const tooSoon = () => performance.now() - shownAt < 300;
 
   // --- Početna --------------------------------------------------------------------
 
@@ -159,7 +164,7 @@
       const number = today();
       const saved = data.daily?.number === number ? data.daily : null;
       session = Session.create({ mode, number, items: Rules.dailySet(QUESTIONS, number), answers: saved?.answers });
-      if (saved?.finished) return showResult();
+      if (saved?.finished) return finish();
     } else {
       session = Session.create({
         mode,
@@ -167,7 +172,7 @@
       });
     }
 
-    const earned = session.answers.filter((answer) => answer.points).map((answer) => questionById.get(answer.id).category.color);
+    const earned = session.answers.filter((answer) => answer.points && questionById.has(answer.id)).map((answer) => questionById.get(answer.id).category.color);
     Scene.setBalloons([...Scene.startColors, ...earned]);
     Scene.setBest(Rules.altitudeFor(data.best[mode]));
     if (session.points) Scene.jumpTo(Rules.altitudeFor(session.points));
@@ -308,8 +313,6 @@
     $('zone').hidden = false;
   }
 
-  let judgedAt = 0;
-
   function judge(outcome) {
     const { gear } = Rules.tierFor(outcome.points);
     const { x, y, sign } = GEARS[outcome.points];
@@ -336,14 +339,13 @@
     $('next').textContent = outcome.over ? 'Kraj leta' : 'Dalje';
     $('zone').hidden = true;
     show('verdict');
-    judgedAt = performance.now();
     $('next').focus({ preventScroll: true });
     Sound.play(outcome.points);
     $('live').textContent = `${gear}, ${points(outcome.points)}. Jugić je na ${height}.`;
   }
 
   function next() {
-    if (performance.now() - judgedAt < 250) return; // isti Enter ne sme da preskoči presudu
+    if (tooSoon()) return;
     if (Session.isOver(session)) finish();
     else ask();
   }
@@ -432,6 +434,10 @@
   }
 
   function leave() {
+    if (Session.isOver(session)) { // gotov let nema šta da se prekine, ide pravo na rezultat
+      flight++;
+      return finish();
+    }
     if (session.mode === 'daily') return goHome(); // dnevni let je sačuvan i nastavlja se
     $('leave-note').textContent = `Jugić je na ${Rules.formatAltitude(Rules.altitudeFor(session.points))}. Ovaj let neće biti sačuvan.`;
     $('leave').returnValue = 'no';
@@ -445,7 +451,7 @@
   $('question').addEventListener('submit', submit);
   $('pass').addEventListener('click', () => clock && settle(null));
   $('next').addEventListener('click', next);
-  $('again').addEventListener('click', () => start(session.mode === 'daily' ? 'classic' : session.mode));
+  $('again').addEventListener('click', () => tooSoon() || start(session.mode === 'daily' ? 'classic' : session.mode));
   $('share').addEventListener('click', share);
   $('menu').addEventListener('click', goHome);
   $('quit').addEventListener('click', leave);
@@ -462,7 +468,9 @@
   });
 
   // Klik, dodir, Enter ili razmak ubrzavaju let.
-  document.addEventListener('pointerdown', () => app.dataset.view === 'flight' && Scene.hurry());
+  document.addEventListener('pointerdown', (event) => {
+    if (app.dataset.view === 'flight' && !event.target.closest('.hud')) Scene.hurry();
+  });
   document.addEventListener('keydown', (event) => {
     const { key, repeat, ctrlKey, altKey, metaKey } = event;
     const { view } = app.dataset;

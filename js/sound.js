@@ -4,6 +4,7 @@ const Sound = (() => {
   let context = null;
   let output = null;
   let enabled = true;
+  const VOLUME = 0.22;
 
   function wake() {
     if (!enabled) return null;
@@ -11,7 +12,7 @@ const Sound = (() => {
       if (!context) {
         context = new (window.AudioContext || window.webkitAudioContext)();
         output = context.createGain();
-        output.gain.value = 0.22;
+        output.gain.value = VOLUME;
         output.connect(context.destination);
       }
       if (context.state === 'suspended') context.resume().catch(() => {});
@@ -106,6 +107,9 @@ const Sound = (() => {
   return {
     play,
     get enabled() { return enabled; },
-    set enabled(value) { enabled = value; },
+    set enabled(value) {
+      enabled = value;
+      if (output) output.gain.value = value ? VOLUME : 0; // utiša i ono što već svira
+    },
   };
 })();

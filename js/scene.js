@@ -293,31 +293,43 @@ const Scene = (() => {
     }
   }
 
-  // Zemlja iz svemira: luk koji se sve više krivi što je jugić dalje.
-  let earth = null;
+  // Zemlja iz svemira: luk koji se sve više krivi što je jugić dalje. Računa se
+  // piksel po piksel, pa se slika čuva i menja samo kad se nešto pomeri.
+  const EARTH_COLORS = ['#2f7fd0', '#2467b8', '#58b368', '#3f9455', '#e2cd8b', '#ffffff', '#d5e6fa', '#8fd3ff', '#4d9ce6'].map(Sprites.pack);
+  const earth = { canvas: null, key: '' };
+
   function drawEarth() {
     if (step < 3560) return;
     const leaving = smooth(4500, 5200, step); // na putu ka Mesecu postaje kuglica
     const radius = 1500 * Math.exp(-(Math.max(step, 3600) - 3600) / 440) * (1 - leaving * 0.2);
     const rise = step < 4000 ? -14 + (step - 3560) * 0.17 : 61 + (step - 4000) * 0.075 - leaving * 40;
     const top = Math.round(H - rise);
-    const cx = W * (0.5 - (isWide() ? 0 : 0.3) * leaving);
-    const cy = top + radius;
     const height = Math.min(H - top + 4, Math.ceil(radius * 2) + 8);
     if (height < 1) return;
-    if (!earth || earth.width !== W || earth.height < height) earth = g.createImageData(W, Math.max(height, 160));
-    const px = new Uint32Array(earth.data.buffer);
-    px.fill(0);
-    const colors = ['#2f7fd0', '#2467b8', '#58b368', '#3f9455', '#e2cd8b', '#ffffff', '#d5e6fa', '#8fd3ff', '#4d9ce6'].map(Sprites.pack);
-    const spin = time * 1.6 + drift * 0.02;
+    const spin = Math.floor((time * 1.6 + drift * 0.02) * 3) / 3;
+    const key = [step, spin, W, H].join();
+    if (key !== earth.key) {
+      earth.key = key;
+      paintEarth({ cx: W * (0.5 - (isWide() ? 0 : 0.3) * leaving), cy: radius + 4, radius, height, spin });
+    }
+    g.drawImage(earth.canvas, 0, top - 4);
+  }
+
+  function paintEarth({ cx, cy, radius, height, spin }) {
+    earth.canvas ??= document.createElement('canvas');
+    earth.canvas.width = W;
+    earth.canvas.height = height;
+    const context = earth.canvas.getContext('2d');
+    const image = context.createImageData(W, height);
+    const px = new Uint32Array(image.data.buffer);
     for (let y = 0; y < height; y++) {
-      const dy = y - 4 + top - cy;
+      const dy = y - cy;
       for (let x = 0; x < W; x++) {
         const dx = x - cx;
         const away = Math.sqrt(dx * dx + dy * dy) - radius;
         if (away > 3) continue;
         if (away > 0) {
-          if (Sprites.dither(x, y) > away / 3) px[y * W + x] = colors[away > 1.4 ? 8 : 7];
+          if (Sprites.dither(x, y) > away / 3) px[y * W + x] = EARTH_COLORS[away > 1.4 ? 8 : 7];
           continue;
         }
         const depth = -away;
@@ -330,18 +342,11 @@ const Scene = (() => {
         let color = land > 0.56 ? (land > 0.66 ? 4 : dark ? 3 : 2) : dark ? 1 : 0;
         if (cloud > 0.6) color = dark ? 6 : 5;
         if (depth < 1.5) color = 7;
-        px[y * W + x] = colors[color];
+        px[y * W + x] = EARTH_COLORS[color];
       }
     }
-    earthCanvas ??= document.createElement('canvas');
-    if (earthCanvas.width !== earth.width || earthCanvas.height !== earth.height) {
-      earthCanvas.width = earth.width;
-      earthCanvas.height = earth.height;
-    }
-    earthCanvas.getContext('2d').putImageData(earth, 0, 0);
-    g.drawImage(earthCanvas, 0, top - 4);
+    context.putImageData(image, 0, 0);
   }
-  let earthCanvas = null;
 
   function drawRain() {
     const force = smooth(1840, 2010, step) * (1 - smooth(2290, 2400, step));
