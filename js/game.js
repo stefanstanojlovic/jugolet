@@ -112,17 +112,16 @@
   function show(view) {
     if (app.dataset.view !== view) shownAt = performance.now();
     app.dataset.view = view;
-    for (const id of ['home', 'pick', 'tasks', 'stats', 'account', 'challenge', 'garage', 'question', 'verdict', 'result']) $(id).hidden = id !== view;
+    for (const id of ['home', 'pick', 'tasks', 'stats', 'challenge', 'garage', 'question', 'verdict', 'result']) $(id).hidden = id !== view;
     $('tag').hidden = view !== 'flight';
     if (view !== 'flight' && view !== 'verdict') $('zone').hidden = true;
     const playing = view === 'question' || view === 'flight' || view === 'verdict';
     for (const id of ['odometer', 'pips', 'quit']) $(id).hidden = !playing;
     $('how').hidden = $('stats-open').hidden = view !== 'home';
-    $('account-open').hidden = view !== 'home' || !Cloud.ready;
     $('version').hidden = view !== 'home';
-    Scene.setStage(playing ? 'play' : ['stats', 'pick', 'tasks', 'account', 'challenge'].includes(view) ? 'home' : view);
+    Scene.setStage(playing ? 'play' : ['stats', 'pick', 'tasks', 'challenge'].includes(view) ? 'home' : view);
     Scene.setRuler(playing);
-    Sound.background(playing ? 'sky' : ['home', 'pick', 'tasks', 'stats', 'account', 'challenge'].includes(view) ? 'village' : null);
+    Sound.background(playing ? 'sky' : ['home', 'pick', 'tasks', 'stats', 'challenge'].includes(view) ? 'village' : null);
   }
 
   // Brz dupli Enter ne sme da preskoči presudu ili rezultat.
@@ -799,7 +798,7 @@
     $('tasks-open').focus({ preventScroll: true });
   }
 
-  // --- Statistika ------------------------------------------------------------------------
+  // --- Profil: nivo, nalog i statistika ------------------------------------------------------------------------
 
   function drawStats() {
     const { stats, best } = data;
@@ -863,6 +862,12 @@
     Sound.play('click');
     drawStats();
     show('stats');
+    $('account').hidden = !Cloud.ready;
+    if (Cloud.ready) {
+      accountNote = '';
+      account.open(); // unapred, jer prozor za prijavu mora da se otvori odmah na klik
+      drawAccount();
+    }
     $('stats').scrollTop = 0;
     $('stats-close').focus({ preventScroll: true });
   }
@@ -1085,8 +1090,7 @@
     const { user, state } = account;
     const { view } = app.dataset;
     const lost = !user && state === 'out' && data.cloud; // prijava je istekla
-    $('account-label').textContent = user ? 'Nalog' : 'Sačuvaj napredak';
-    $('account-text').textContent = user ? `Prijavljen nalog: ${user.name}. Napredak je isti na svakom uređaju na kom se prijaviš.`
+    $('account-text').textContent = user ? `Nalog: ${user.name}. Napredak je isti na svakom uređaju na kom se prijaviš.`
       : lost ? 'Prijava je istekla. Prijavi se ponovo da se napredak i dalje čuva.'
         : 'Prijavi se i nastavi na bilo kom uređaju. Sve što imaš ovde prelazi na nalog, a igra radi i bez prijave.';
     $('account-status').textContent = accountNote || {
@@ -1099,25 +1103,10 @@
     $('account-sync').hidden = !user || state !== 'error';
     $('account-out').hidden = $('account-delete').hidden = !user;
     if (view === 'home') drawHome();
-    if (view === 'home' || view === 'account') Scene.setLook(Garage.look(data));
+    if (view === 'home' || view === 'stats') Scene.setLook(Garage.look(data));
     if (view === 'garage') drawGarage();
     if (view === 'stats' && state === 'saved') drawStats();
     if (view === 'tasks' && state === 'saved') tasksDay = 0; // sledeći otkucaj crta nove brojke
-  }
-
-  function openAccount() {
-    Sound.play('click');
-    accountNote = '';
-    show('account');
-    account.open(); // unapred, jer prozor za prijavu mora da se otvori odmah na klik
-    drawAccount();
-    $('account-close').focus({ preventScroll: true });
-  }
-
-  function closeAccount() {
-    Sound.play('click');
-    goHome();
-    $('account-open').focus({ preventScroll: true });
   }
 
   const ACCOUNT_ERRORS = {
@@ -1137,8 +1126,6 @@
     drawAccount();
   }
 
-  $('account-open').addEventListener('click', openAccount);
-  $('account-close').addEventListener('click', closeAccount);
   $('account-in').addEventListener('click', () => (account.state === 'error' ? account.open() : accountStep(async () => { await account.signIn(); })));
   $('account-sync').addEventListener('click', () => accountStep(async () => { await account.sync(); }));
   $('account-out').addEventListener('click', () => accountStep(async () => (await account.signOut()
@@ -1235,13 +1222,12 @@
     else if (view === 'pick' && key === 'Enter' && !event.target.closest('#pick header, #pick-all, #pick-go')) {
       event.preventDefault();
       if (picked.size) takePicked();
-    } else if (key === 'Escape' && (session || view === 'garage' || view === 'stats' || view === 'pick' || view === 'tasks' || view === 'account' || view === 'challenge')) {
+    } else if (key === 'Escape' && (session || view === 'garage' || view === 'stats' || view === 'pick' || view === 'tasks' || view === 'challenge')) {
       event.preventDefault(); // inače bi isti pritisak odmah i zatvorio prozor
       if (view === 'garage') closeGarage();
       else if (view === 'stats') closeStats();
       else if (view === 'pick') closePick();
       else if (view === 'tasks') closeTasks();
-      else if (view === 'account') closeAccount();
       else if (view === 'challenge') closeDare();
       else if (view === 'result') goHome();
       else leave();

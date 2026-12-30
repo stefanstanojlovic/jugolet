@@ -2,6 +2,7 @@
 
 Svaka objava ima svoj broj, a najnovija je na vrhu. Taj broj piše i u igri, dole levo na početnom ekranu.
 
+- **0.22** Nivo, statistika i Google nalog su na jednom ekranu, „Profil”
 - **0.21** Izazovi prijatelja: ista pitanja preko linka i zajednička tabla
 - **0.20** Broj verzije na početnom ekranu i ovaj spisak
 - **0.19** Nova verzija igre se učitava odmah posle osvežavanja

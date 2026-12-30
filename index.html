@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&amp;family=Sofia+Sans+Semi+Condensed:wght@500;700;800&amp;display=swap">
-<link rel="stylesheet" href="css/style.css?v=08187431">
+<link rel="stylesheet" href="css/style.css?v=3751ed93">
 </head>
 <body>
 <canvas id="scene" aria-hidden="true"></canvas>
@@ -21,13 +21,9 @@
     <div class="odometer" id="odometer" aria-hidden="true" hidden></div>
     <button class="link" id="how" type="button">Kako se igra</button>
     <div class="hud__tools">
-      <button class="tool tool--named" id="account-open" type="button" hidden>
+      <button class="tool tool--named" id="stats-open" type="button" title="Nivo, statistika i nalog">
         <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 1h4v1h1v3H8v1H4V5H3V2h1zM3 7h6v1h1v1h1v2H1V9h1V8h1z"/></svg>
-        <span id="account-label">Sačuvaj napredak</span>
-      </button>
-      <button class="tool tool--named" id="stats-open" type="button">
-        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 7h2v4H1zM5 4h2v7H5zM9 1h2v10H9z"/></svg>
-        <span>Statistika</span>
+        <span>Profil</span>
       </button>
       <button class="tool" id="sound" type="button" aria-label="Zvuk" title="Zvuk" aria-pressed="true">
         <svg viewBox="0 0 14 12" aria-hidden="true"><path d="M1 4h2V3h1V2h1V1h2v10H5v-1H4V9H3V8H1z"/><path class="when-on" d="M9 4h1v4H9zM11 2h1v1h1v6h-1v1h-1V9h1V3h-1z"/><path class="when-off" d="M9 4h1v1h1v1h1V5h1V4h1v1h-1v1h-1v1h1v1h1v1h-1V8h-1V7h-1v1h-1v1H9V8h1V7h1V6h-1V5H9z"/></svg>
@@ -76,7 +72,7 @@
       </button>
       <!-- Napredak: na računaru cela tabla, a na telefonu jedan red (.today__slim) -->
       <aside class="today" aria-label="Napredak">
-        <button class="today__level" id="home-level" type="button" title="Statistika">
+        <button class="today__level" id="home-level" type="button" title="Profil">
           <span class="today__name"><span id="level-now"></span><span class="today__wide" id="level-title"></span><small class="today__wide" id="level-left"></small></span>
           <span class="level__bar"><span class="level__fill" id="level-part"></span></span>
         </button>
@@ -158,28 +154,24 @@
       <p class="slip__small" id="challenge-note"></p>
     </section>
 
-    <section class="slip account" id="account" aria-labelledby="account-title" hidden>
-      <header class="stats__head">
-        <h2 id="account-title">Nalog</h2>
-        <button class="button button--quiet" id="account-close" type="button">Nazad</button>
-      </header>
-      <p class="account__text" id="account-text"></p>
-      <p class="account__status" id="account-status" role="status"></p>
-      <div class="account__buttons">
-        <button class="button button--go" id="account-in" type="button">Prijavi se preko Google naloga</button>
-        <button class="button button--go" id="account-sync" type="button">Sačuvaj sada</button>
-        <button class="button" id="account-out" type="button">Odjavi se</button>
-      </div>
-      <p class="slip__small"><a href="privatnost.html" target="_blank" rel="noopener">Šta se čuva i ko to vidi</a></p>
-      <button class="report__button" id="account-delete" type="button">Obriši nalog</button>
-    </section>
-
     <section class="slip stats" id="stats" aria-labelledby="stats-title" hidden>
       <header class="stats__head">
-        <h2 id="stats-title">Statistika</h2>
-        <button class="button button--go" id="stats-close" type="button">Nazad</button>
+        <h2 id="stats-title">Profil</h2>
+        <button class="button button--quiet" id="stats-close" type="button">Nazad</button>
       </header>
       <div class="level" id="stats-level"></div>
+      <div class="account" id="account" hidden>
+        <p class="account__text" id="account-text"></p>
+        <button class="button button--go" id="account-in" type="button">Prijavi se preko Google naloga</button>
+        <button class="button button--go" id="account-sync" type="button">Sačuvaj sada</button>
+        <p class="account__status" id="account-status" role="status"></p>
+        <div class="account__more">
+          <button class="report__button" id="account-out" type="button">Odjavi se</button>
+          <button class="report__button" id="account-delete" type="button">Obriši nalog</button>
+          <a class="slip__small" href="privatnost.html" target="_blank" rel="noopener">Šta se čuva i ko to vidi</a>
+        </div>
+      </div>
+      <h3 class="slip__label">Statistika</h3>
       <dl class="stats__numbers" id="stats-numbers"></dl>
       <p class="stats__empty" id="stats-empty">Još nema završenih letova. Odleti jedan, pa se vrati po brojke.</p>
       <div id="stats-more">
@@ -252,7 +244,7 @@
     </section>
   </main>
 
-  <p class="version" id="version" title="Verzija igre">v0.21</p>
+  <p class="version" id="version" title="Verzija igre">v0.22</p>
   <p class="flag" id="zone" hidden><strong id="zone-name"></strong><span id="zone-note"></span></p>
   <p class="flag flag--answer" id="tag" hidden><strong id="tag-answer"></strong><span id="tag-points"></span></p>
   <p class="unseen" id="live" aria-live="polite"></p>
@@ -328,6 +320,6 @@
 <script src="js/sprites.js?v=f805d519"></script>
 <script src="js/world.js?v=91935434"></script>
 <script src="js/scene.js?v=7757cc20"></script>
-<script src="js/game.js?v=70118341"></script>
+<script src="js/game.js?v=365fcc36"></script>
 </body>
 </html>
