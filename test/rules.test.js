@@ -104,7 +104,7 @@ test('klasični let sa malo kategorija ide u krug i ne ponavlja pitanja', () => 
 });
 
 test('kad u kategoriji nema dovoljno novih pitanja, vraćaju se najstarija', () => {
-  const [category] = QUESTIONS;
+  const category = { ...QUESTIONS[0], questions: QUESTIONS[0].questions.slice(0, 10) };
   const ids = [...category.questions.map(({ id }) => id)];
   const set = Rules.classicSet([category], ids.slice(0, 7)).map((item) => item.question.id);
   assert.deepEqual([...set.slice(0, 3)].sort(), ids.slice(7, 10).sort());

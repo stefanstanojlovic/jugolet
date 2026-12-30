@@ -836,7 +836,6 @@
 
   // --- Početak -----------------------------------------------------------------------------
 
-  Matcher.learnWords(QUESTIONS);
   setSound(data.sound);
   buildOdometer();
   buildShelves();
@@ -844,6 +843,8 @@
   drawHome();
   show('home');
   setInterval(() => !$('home').hidden && drawHome(), 1000);
+  // Spisak svih reči traži oko pola sekunde, pa čeka da se početni ekran prikaže.
+  (window.requestIdleCallback ?? setTimeout)(() => Matcher.learnWords(QUESTIONS), { timeout: 1500 });
   addEventListener('resize', () => requestAnimationFrame(measure));
 
   // Prvo se prikažu putokazi, pa se crta pejzaž.
