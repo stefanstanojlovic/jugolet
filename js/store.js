@@ -52,11 +52,13 @@ const Store = (() => {
 
   // --- Izmene. Svaka radi nad podacima i ništa ne čuva sama. ---
 
+  // Vraća koliko je coins doneo niz, a to je skoro uvek nula.
   function saveDaily(data, number, answers, finished) {
     data.daily = { number, answers, finished };
-    if (!finished || data.streak.last === number) return;
+    if (!finished || data.streak.last === number) return 0;
     data.streak = { days: data.streak.last === number - 1 ? data.streak.days + 1 : 1, last: number };
     data.stats.longest = Math.max(data.stats.longest, data.streak.days);
+    return Garage.earnStreak(data);
   }
 
   // Niz važi i danas i sutradan, dok ne prođe ceo dan bez leta.

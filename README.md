@@ -26,7 +26,7 @@ Savršen let je 700 poena, odnosno 14 km.
 - **Klasični let** se igra koliko god puta hoćeš.
 - **Beskrajni let** traje dok ne puknu tri balona ili dok jugić ne stigne do Meseca. Odgovor kojeg nema na spisku se tu ne prima.
 
-Svakih 10 poena je jedan coin. Za coins se u **garaži** otključavaju modeli auta, boje, baloni i dim iz auspuha. Početni auto je jugo, a prvi skin je Golf 1. Coins postoje samo u igri i ne kupuju se pravim novcem.
+Svakih 10 poena je jedan coin, a svakih 7 dnevnih letova dan za danom donosi još 20 coins. Za coins se u **garaži** otključavaju modeli auta, boje, baloni i dim iz auspuha. Početni auto je jugo, a prvi skin je Golf 1. Coins postoje samo u igri i ne kupuju se pravim novcem.
 
 Table sa odgovorima su procena autora, a ne rezultat ankete. Tako piše i u igri.
 

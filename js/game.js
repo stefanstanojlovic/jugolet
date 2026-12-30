@@ -40,6 +40,7 @@
 
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const daysText = (n) => `${n} ${Rules.plural(n, 'dan', 'dana', 'dana')}`;
   const coins = (n) => `${Rules.withDots(n)} ${n === 1 ? 'coin' : 'coins'}`;
   const withCar = (text) => Garage.withCar(data, text);
   const points = (n) => `${n} ${Rules.plural(n, 'poen', 'poena', 'poena')}`;
@@ -95,7 +96,7 @@
     }
     $('garage-sum').textContent = data.coins ? coins(data.coins) : 'Doteraj auto';
     const days = Store.streakOn(data, number);
-    $('streak').textContent = `Niz: ${days} ${Rules.plural(days, 'dan', 'dana', 'dana')}`;
+    $('streak').replaceChildren(`Niz: ${daysText(days)}`, make('span', 'streak__next', `, još ${Garage.untilReward(days)} do nagrade`));
   }
 
   // Ono što CSS ne može sam da izmeri: dokle je trava, a dokle auto u letu i u
@@ -281,7 +282,7 @@
       session.earned = Garage.earn(data, session.points);
       Stats.add(data.stats, session, (question) => questionById.get(question)?.category.id);
     }
-    if (session.mode === 'daily') Store.saveDaily(data, session.number, session.answers, outcome.over);
+    if (session.mode === 'daily') session.reward = Store.saveDaily(data, session.number, session.answers, outcome.over);
     if (outcome.over || session.mode === 'daily') Store.save(data);
 
     input.blur();
@@ -437,6 +438,8 @@
     $('result-record').hidden = !record;
     $('result-pay').hidden = !session.earned; // kad se gotov dnevni let ponovo otvori, coins su već u garaži
     $('result-pay').textContent = `+${coins(session.earned ?? 0)}`;
+    $('result-reward').hidden = !session.reward;
+    $('result-reward').textContent = `+${coins(session.reward ?? 0)} za niz od ${daysText(data.streak.days)}!`;
     $('again').textContent = mode === 'daily' ? 'Klasični let' : 'Još jedan let';
     $('share-status').textContent = '';
     reports = [];
@@ -446,7 +449,7 @@
     $('result').scrollTop = 0;
     if (mode === 'daily' && !Scene.moving) Scene.jumpTo(meters);
     $('again').focus({ preventScroll: true });
-    $('live').textContent = withCar(`Kraj leta. {Auto} je stigao do ${Rules.formatAltitude(meters)}.${session.earned ? ` Zarada je ${coins(session.earned)}.` : ''}`);
+    $('live').textContent = withCar(`Kraj leta. {Auto} je stigao do ${Rules.formatAltitude(meters)}.${session.earned ? ` Zarada je ${coins(session.earned)}.` : ''}${session.reward ? ` Nagrada za niz je ${coins(session.reward)}.` : ''}`);
   }
 
   async function share() {
@@ -578,7 +581,7 @@
   function drawStats() {
     const { stats, best } = data;
     const { flights, average, ...ends } = Stats.summary(stats);
-    const days = (n) => `${n} ${Rules.plural(n, 'dan', 'dana', 'dana')}`;
+    const streak = Store.streakOn(data, today());
     const height = (total) => Rules.formatAltitude(Rules.altitudeFor(total));
     const fact = (name, value, note) => {
       const box = make('div');
@@ -592,7 +595,7 @@
       fact('Letovi', Rules.withDots(flights), `dnevni ${daily}, klasični ${classic}, beskrajni ${endless}`),
       fact('Najviši let', height(Math.max(...Object.values(best)))),
       fact('Prosečan let', average === null ? '–' : height(average), average === null ? '' : `${points(average)}, bez beskrajnih`),
-      fact('Niz', days(Store.streakOn(data, today())), `najduži: ${days(stats.longest)}`),
+      fact('Niz', daysText(streak), `najduži: ${stats.longest}, još ${Garage.untilReward(streak)} do nagrade`),
     );
     $('stats-empty').hidden = flights > 0;
     $('stats-more').hidden = !flights;

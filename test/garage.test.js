@@ -80,6 +80,24 @@ test('svakih 10 poena je jedan coin', () => {
   assert.equal(data.coins, 114);
 });
 
+test('svaki sedmi dan niza donosi nagradu, i to samo jednom', () => {
+  const data = fresh();
+  for (let day = 1; day <= 14; day++) {
+    assert.equal(Store.saveDaily(data, day, [], false), 0); // nezavršen let
+    assert.equal(Store.saveDaily(data, day, [], true), day % 7 ? 0 : 20, `dan ${day}`);
+    assert.equal(Store.saveDaily(data, day, [], true), 0);
+  }
+  assert.equal(data.coins, 40);
+  for (let day = 16; day <= 21; day++) Store.saveDaily(data, day, [], true); // preskočen dan vraća na početak
+  assert.equal(data.coins, 40);
+  Store.saveDaily(data, 22, [], true);
+  assert.equal(data.coins, 60);
+});
+
+test('do nagrade se odbrojava od 7 do 1', () => {
+  assert.deepEqual([0, 1, 6, 7, 8, 13].map(Garage.untilReward), [7, 6, 1, 7, 6, 1]);
+});
+
 test('cene: ništa se ne kupi posle jednog leta, a ni najskuplje ne traži previše', () => {
   const flight = Garage.earn(fresh(), 340); // toliko poena ima prosečan let
   const paid = Garage.SHELVES.flatMap(({ items }) => items.filter((item) => item.price));

@@ -68,6 +68,19 @@ const Garage = (() => {
     return coins;
   }
 
+  // Nagrada za niz: na svakih 7 dnevnih letova dan za danom.
+  const STREAK = { days: 7, coins: 20 };
+
+  // Zove se jednom, kad niz poraste. Vraća koliko je nagrada donela.
+  function earnStreak(data) {
+    if (data.streak.days % STREAK.days) return 0;
+    data.coins += STREAK.coins;
+    return STREAK.coins;
+  }
+
+  // Koliko dana fali do sledeće nagrade.
+  const untilReward = (days) => STREAK.days - (days % STREAK.days);
+
   const owns = (data, item) => !item.price || data.owned.includes(item.id);
 
   // Šta je sada na autu. Nepoznat ili nekupljen izbor se vraća na besplatan.
@@ -98,5 +111,5 @@ const Garage = (() => {
     return text.replace('{auto}', nick).replace('{Auto}', nick[0].toUpperCase() + nick.slice(1));
   }
 
-  return { SHELVES, earn, owns, inUse, use, buy, look, withCar };
+  return { SHELVES, STREAK, earn, earnStreak, untilReward, owns, inUse, use, buy, look, withCar };
 })();
