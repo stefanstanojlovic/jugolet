@@ -133,8 +133,9 @@
       <div id="stats-more">
         <h3 class="slip__label">Tvoji odgovori</h3>
         <ul class="stats__tiers" id="stats-tiers"></ul>
-        <h3 class="slip__label">Kategorije</h3>
-        <dl class="stats__categories" id="stats-categories"></dl>
+        <h3 class="slip__label">Kategorije <span id="ranks-count"></span></h3>
+        <ul class="ranks" id="ranks"></ul>
+        <p class="slip__small" id="ranks-note"></p>
       </div>
       <h3 class="slip__label">Bedževi <span id="badges-count"></span></h3>
       <ul class="medals" id="badges"></ul>
@@ -216,6 +217,7 @@
     <p><strong>Beskrajni let</strong> počinje sa tri balona. Kad preskočiš ili zakasniš, jedan pukne, a odgovor od 100 poena ga vraća.</p>
     <p><strong>U garaži</strong> za coins otključavaš druge automobile, boje, balone i dim. Svakih 10 poena je jedan coin, a 7 dnevnih letova dan za danom donosi još 20.</p>
     <p><strong>Nivo vozača</strong> raste od svih osvojenih poena, a svaki nov nivo donosi 10 coins.</p>
+    <p><strong>Medalje</strong> dobijaš za poene u svakoj kategoriji: bronzu za 250, srebro za 1.000 i zlato za 2.500.</p>
     <p><strong>Dnevni zadaci</strong> su svakog dana novi. Svaki donosi 5 coins, a sva tri još 10.</p>
     <p>Piši latinicom, ćirilicom ili bez kvačica, sve se priznaje. Table sa odgovorima su procena autora igre, a ne prava anketa.</p>
   </div>
@@ -251,6 +253,7 @@
 <script src="js/garage.js"></script>
 <script src="js/stats.js"></script>
 <script src="js/levels.js"></script>
+<script src="js/ranks.js"></script>
 <script src="js/badges.js"></script>
 <script src="js/tasks.js"></script>
 <script src="js/store.js"></script>

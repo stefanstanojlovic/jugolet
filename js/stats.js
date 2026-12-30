@@ -1,7 +1,5 @@
 // Statistika igrača: šta se pamti posle svakog leta i šta se iz toga vidi.
 const Stats = (() => {
-  const ENOUGH = 3; // toliko odgovora treba kategoriji da bi mogla da bude najbolja ili najslabija
-
   const fresh = () => ({
     flights: { daily: 0, classic: 0, endless: 0 },
     points: 0, // zbir iz letova od 7 pitanja; beskrajni let bi pokvario prosek
@@ -45,16 +43,9 @@ const Stats = (() => {
 
   function summary(stats) {
     const { daily, classic, endless } = stats.flights;
-    const ranked = Object.entries(stats.categories)
-      .filter(([, { count }]) => count >= ENOUGH)
-      .map(([id, { count, points }]) => ({ id, average: points / count }))
-      .sort((a, b) => b.average - a.average);
-    const differ = ranked.length > 1 && ranked[0].average > ranked.at(-1).average;
     return {
       flights: daily + classic + endless,
       average: daily + classic ? Math.round(stats.points / (daily + classic)) : null, // poena po letu od 7 pitanja
-      best: differ ? ranked[0] : null,
-      worst: differ ? ranked.at(-1) : null,
     };
   }
 

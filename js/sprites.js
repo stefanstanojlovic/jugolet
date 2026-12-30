@@ -867,9 +867,37 @@ const Sprites = (() => {
     return s.outline('#1d1430').done();
   }
 
+  // Medalja kategorije na traci: l je odsjaj, m boja, d senka. Bez `id` je siva, još neosvojena.
+  const RANK = [
+    '.rr......bb.',
+    '.rrr....bbb.',
+    '..rrr..bbb..',
+    '...rrrbbb...',
+    '....mmmm....',
+    '...mllmmm...',
+    '..mllmmmmd..',
+    '..mlmmmmmd..',
+    '..mmmmmmdd..',
+    '..mmmmmmdd..',
+    '...mmmddd...',
+    '....dddd....',
+  ];
+  const RANK_COLORS = {
+    bronza: { l: '#f2b98a', m: '#cd7f3f', d: '#945425' },
+    srebro: { l: '#ffffff', m: '#c3ccd8', d: '#8791a3' },
+    zlato: { l: '#fff3a8', m: '#ffc928', d: '#d18b12' },
+  };
+
+  function rank(id) {
+    const s = surface(14, 14);
+    const colors = id ? { r: '#e8413a', b: '#1f5fbf', ...RANK_COLORS[id] } : { r: '#cfc8bb', b: '#bdb5a6', l: '#e4ddd0', m: '#d3cbbd', d: '#bdb5a6' };
+    RANK.forEach((row, y) => [...row].forEach((c, x) => c !== '.' && s.dot(x + 1, y + 1, colors[c])));
+    return s.outline(id ? '#1d1430' : '#8f8676').done();
+  }
+
   return {
     mix, dither, surface, puff, pack,
     cars, carBody, carWheel, balloon, puffOfSmoke, icon, cloud, range, roundTree, poplar, house, haystack, stork, sheep,
-    bird, paraglider, hotAirBalloon, plane, yeti, satellite, station, moon, parkingSign, text, badge,
+    bird, paraglider, hotAirBalloon, plane, yeti, satellite, station, moon, parkingSign, text, badge, rank,
   };
 })();

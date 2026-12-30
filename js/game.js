@@ -60,11 +60,11 @@
   }
 
   // Bedž sa crtežom, imenom i tekstom ispod.
-  function medal({ id, name }, text, own = true) {
+  function medal({ id, name }, text, own = true, image = Sprites.badge(id)) {
     const item = make('li', own ? 'medal' : 'medal is-locked');
     const words = make('div');
     words.append(make('strong', '', name), make('span', '', withCar(text)));
-    item.append(Sprites.badge(id), words);
+    item.append(image, words);
     return item;
   }
 
@@ -391,7 +391,9 @@
       session.earned = Garage.earn(data, session.points);
       const before = Stats.total(data.stats);
       const categoryOf = (question) => questionById.get(question)?.category.id;
+      const ranks = Ranks.list(data.stats);
       Stats.add(data.stats, session, categoryOf);
+      session.ranks = Ranks.earn(data, ranks);
       session.tasks = Tasks.earn(data, today(), session, categoryOf);
       session.climb = { before, coins: Levels.earn(data, before, Stats.total(data.stats)) };
     }
@@ -559,8 +561,10 @@
     $('result-tasks-all').hidden = !tasks.all;
     $('result-tasks-all').textContent = `Sva tri zadatka! +${coins(Tasks.ALL)}`;
     const won = session.badges ?? [];
-    $('result-badges').hidden = !won.length;
-    $('result-badges').replaceChildren(...won.map((one) => medal({ ...one, name: `Novi bedž: ${one.name}` }, one.note)));
+    const ranks = session.ranks ?? [];
+    $('result-badges').hidden = !won.length && !ranks.length;
+    $('result-badges').replaceChildren(...ranks.map(({ category, rank }) =>
+      medal({ name: `${rank.name}: ${category.name}` }, `${points(rank.from)} u kategoriji. +${coins(rank.coins)}`, true, Sprites.rank(rank.id))), ...won.map((one) => medal({ ...one, name: `Novi bedž: ${one.name}` }, one.note)));
     $('again').textContent = mode === 'daily' ? 'Klasični let' : 'Još jedan let';
     $('share-status').textContent = '';
     reports = [];
@@ -572,7 +576,7 @@
     $('result').scrollTop = 0;
     if (mode === 'daily' && !Scene.moving) Scene.jumpTo(meters);
     $('again').focus({ preventScroll: true });
-    $('live').textContent = withCar(`Kraj leta. {Auto} je stigao do ${Rules.formatAltitude(meters)}.${session.earned ? ` Zarada je ${coins(session.earned)}.` : ''}${tasks.coins ? ` Zadaci su doneli ${coins(tasks.coins)}.` : ''}${session.reward ? ` Nagrada za niz je ${coins(session.reward)}.` : ''}${level}${won.map(({ name }) => ` Novi bedž: ${name}.`).join('')}`);
+    $('live').textContent = withCar(`Kraj leta. {Auto} je stigao do ${Rules.formatAltitude(meters)}.${session.earned ? ` Zarada je ${coins(session.earned)}.` : ''}${tasks.coins ? ` Zadaci su doneli ${coins(tasks.coins)}.` : ''}${session.reward ? ` Nagrada za niz je ${coins(session.reward)}.` : ''}${level}${ranks.map(({ category, rank }) => ` ${rank.name}: ${category.name}, +${coins(rank.coins)}.`).join('')}${won.map(({ name }) => ` Novi bedž: ${name}.`).join('')}`);
   }
 
   // Vraća rečenicu za čitač ekrana kad je dostignut nov nivo.
@@ -744,7 +748,7 @@
 
   function drawStats() {
     const { stats, best } = data;
-    const { flights, average, ...ends } = Stats.summary(stats);
+    const { flights, average } = Stats.summary(stats);
     const streak = Store.streakOn(data, today());
     const height = (total) => Rules.formatAltitude(Rules.altitudeFor(total));
     const fact = (name, value, note) => {
@@ -776,20 +780,28 @@
       return line;
     }));
 
-    const named = [['Najbolja', ends.best], ['Najslabija', ends.worst]].flatMap(([title, end]) => {
-      const category = end && QUESTIONS.find(({ id }) => id === end.id);
-      if (!category) return [];
-      const name = make('span', 'tab', category.name);
-      name.style.setProperty('--category', category.color);
-      const row = fact(title, '', `prosečno ${points(Math.round(end.average))}`);
-      row.children[1].append(name);
-      return row;
-    });
-    $('stats-categories').replaceChildren(...(named.length ? named : [make('div', 'stats__wait', 'Odigraj još koji let, pa će se videti najbolja i najslabija.')]));
+    $('ranks-count').textContent = `${Ranks.count(stats)} od ${QUESTIONS.length * Ranks.LIST.length} medalja`;
+    $('ranks').replaceChildren(...Ranks.list(stats).map(rankRow));
 
     const has = ({ id }) => data.badges.includes(id);
     $('badges-count').textContent = `${Badges.LIST.filter(has).length} od ${Badges.LIST.length}`;
     $('badges').replaceChildren(...Badges.LIST.map((one) => medal(one, has(one) ? one.note : one.how, has(one))));
+  }
+
+  // Red za kategoriju: medalja, ime i koliko poena fali do sledeće.
+  function rankRow({ category, points: value, rank, next, part }) {
+    const row = make('li', 'rank');
+    const image = Sprites.rank(rank?.id);
+    image.setAttribute('role', 'img');
+    image.setAttribute('aria-label', rank?.name ?? 'Bez medalje');
+    const name = make('span', 'tab', category.name);
+    name.style.setProperty('--category', category.color);
+    const bar = make('span', 'level__bar');
+    const fill = make('span', 'level__fill');
+    fill.style.setProperty('--part', part);
+    bar.append(fill);
+    row.append(image, name, make('span', 'rank__note', next ? `još ${Rules.withDots(next.from - value)} do ${next.to}` : points(value)), bar);
+    return row;
   }
 
   function openStats() {
@@ -903,6 +915,7 @@
   buildOdometer();
   buildShelves();
   buildPick();
+  $('ranks-note').textContent = `${Ranks.LIST.map(({ name, from, coins: prize }) => `${name}: ${points(from)}, +${coins(prize)}`).join('. ')}.`;
   drawHome();
   show('home');
   setInterval(() => {
