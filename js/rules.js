@@ -113,8 +113,9 @@ const Rules = (() => {
 
   const withCategory = (category, question) => ({ category, question });
 
-  // Po jedno pitanje iz svake kategorije. Svako pitanje se pojavi jednom u krugu,
-  // a u sledećem krugu se kategorije pomere, pa se isti komplet ne ponavlja.
+  // Sedam nasumičnih kategorija, iste za sve tog dana, i po jedno pitanje iz svake.
+  // Pitanje zavisi od dana, pa se u jednom krugu ne ponavlja, a u sledećem krugu se
+  // kategorije pomere, pa se ne ponavlja ni isti komplet.
   function dailySet(categories, number) {
     const turn = number - 1;
     const set = categories.map((category, i) => {
@@ -123,17 +124,17 @@ const Rules = (() => {
       const position = (((turn + round * (i + 1)) % count) + count) % count;
       return withCategory(category, category.questions[position]);
     });
-    return shuffle(set, randomFrom(number * 7919));
+    return shuffle(set, randomFrom(number * 7919)).slice(0, PER_GAME);
   }
 
-  // Klasični let: nasumično, a pitanja iz poslednjih partija se preskaču dok ima drugih.
+  // Klasični let: sedam nasumičnih kategorija, a pitanja iz poslednjih partija se preskaču dok ima drugih.
   function classicSet(categories, recentIds = [], random = Math.random) {
     const set = categories.map((category) => {
       const fresh = category.questions.filter((question) => !recentIds.includes(question.id));
       const pool = fresh.length ? fresh : category.questions;
       return withCategory(category, pool[Math.floor(random() * pool.length)]);
     });
-    return shuffle(set, random);
+    return shuffle(set, random).slice(0, PER_GAME);
   }
 
   // Beskrajni let: krug po krug kroz sve kategorije, bez ponavljanja do kraja spiska.

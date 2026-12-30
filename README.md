@@ -8,7 +8,7 @@ Glavna verzija je za računar. Na telefonu i tabletu igra ima svoj raspored.
 
 ## Pravila
 
-Jedan let ima 7 pitanja, po jedno iz svake kategorije. Za svako ima 25 sekundi i jedan odgovor.
+Dnevni i klasični let imaju 7 pitanja, iz 7 nasumično izabranih kategorija. U dnevnom su iste za sve. Za svako ima 25 sekundi i jedan odgovor.
 
 | Odgovor | Poeni |
 | --- | --- |

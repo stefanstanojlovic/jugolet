@@ -5,8 +5,8 @@ const { QUESTIONS, Matcher } = require('../tools/load.js');
 
 const all = QUESTIONS.flatMap((category) => category.questions);
 
-test('sedam kategorija, u svakoj bar deset pitanja', () => {
-  assert.equal(QUESTIONS.length, 7);
+test('bar sedam kategorija, u svakoj bar deset pitanja', () => {
+  assert.ok(QUESTIONS.length >= 7);
   for (const category of QUESTIONS) {
     assert.ok(category.name && /^#[0-9a-f]{6}$/.test(category.color), `${category.id}: ime i boja`);
     assert.ok(category.questions.length >= 10, `${category.id}: ${category.questions.length} pitanja`);

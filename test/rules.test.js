@@ -35,7 +35,7 @@ test('oblici reči uz broj', () => {
   assert.equal(Rules.plural(21, 'poen', 'poena', 'poena'), 'poen');
 });
 
-test('dnevni let: isti za sve, po jedno pitanje iz svake kategorije', () => {
+test('dnevni let: isti za sve, sedam pitanja iz sedam kategorija', () => {
   const set = Rules.dailySet(QUESTIONS, 1);
   assert.equal(set.length, 7);
   assert.equal(new Set(set.map((item) => item.category.id)).size, 7);
@@ -49,6 +49,31 @@ test('dnevni let: deset dana bez ponavljanja, a ni posle isti komplet', () => {
   assert.equal(new Set(ids).size, 70);
   for (let day = 1; day <= 70; day++) sets.add([...Rules.dailySet(QUESTIONS, day).map((item) => item.question.id)].sort().join());
   assert.equal(sets.size, 70);
+});
+
+test('kad ima više od sedam kategorija, let bira sedam, a na red dođu sve', () => {
+  const many = Array.from({ length: 12 }, (_, c) => ({
+    id: `k${c}`,
+    questions: Array.from({ length: 10 }, (_, q) => ({ id: `k${c}-${q}` })),
+  }));
+  const seen = new Set();
+  const asked = [];
+  for (let day = 1; day <= 10; day++) {
+    const set = Rules.dailySet(many, day);
+    assert.equal(set.length, 7);
+    assert.equal(new Set(set.map((item) => item.category.id)).size, 7);
+    assert.deepEqual(plain(set), plain(Rules.dailySet(many, day)));
+    for (const { category, question } of set) {
+      seen.add(category.id);
+      asked.push(question.id);
+    }
+  }
+  assert.equal(seen.size, 12);
+  assert.equal(new Set(asked).size, 70);
+
+  const classic = Rules.classicSet(many);
+  assert.equal(classic.length, 7);
+  assert.equal(new Set(classic.map((item) => item.category.id)).size, 7);
 });
 
 test('broj dnevnog leta prati datum u Beogradu', () => {
@@ -70,8 +95,9 @@ test('klasični let preskače nedavna pitanja', () => {
 
 test('beskrajni let prođe kroz sva pitanja bez ponavljanja', () => {
   const queue = Rules.endlessQueue(QUESTIONS);
-  assert.equal(queue.length, 70);
-  assert.equal(new Set(queue.map((item) => item.question.id)).size, 70);
+  const total = QUESTIONS.flatMap((category) => category.questions).length;
+  assert.equal(queue.length, total);
+  assert.equal(new Set(queue.map((item) => item.question.id)).size, total);
   assert.equal(new Set(queue.slice(0, 7).map((item) => item.category.id)).size, 7);
 });
 
