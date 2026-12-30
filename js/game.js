@@ -25,6 +25,14 @@
   };
 
   const data = Store.load();
+  const account = Account.create({ data, cloud: Cloud, save: () => Store.save(data), changed: drawAccount });
+
+  // Čuva u pregledaču, a prijavljenom igraču malo kasnije i na nalogu.
+  function save() {
+    Store.save(data);
+    account.touch();
+  }
+
   const questionById = new Map(
     QUESTIONS.flatMap((category) => category.questions.map((question) => [question.id, { category, question }])),
   );
@@ -104,15 +112,16 @@
   function show(view) {
     if (app.dataset.view !== view) shownAt = performance.now();
     app.dataset.view = view;
-    for (const id of ['home', 'pick', 'tasks', 'stats', 'garage', 'question', 'verdict', 'result']) $(id).hidden = id !== view;
+    for (const id of ['home', 'pick', 'tasks', 'stats', 'account', 'garage', 'question', 'verdict', 'result']) $(id).hidden = id !== view;
     $('tag').hidden = view !== 'flight';
     if (view !== 'flight' && view !== 'verdict') $('zone').hidden = true;
     const playing = view === 'question' || view === 'flight' || view === 'verdict';
     for (const id of ['odometer', 'pips', 'quit']) $(id).hidden = !playing;
     $('how').hidden = $('stats-open').hidden = view !== 'home';
-    Scene.setStage(playing ? 'play' : ['stats', 'pick', 'tasks'].includes(view) ? 'home' : view);
+    $('account-open').hidden = view !== 'home' || !Cloud.ready;
+    Scene.setStage(playing ? 'play' : ['stats', 'pick', 'tasks', 'account'].includes(view) ? 'home' : view);
     Scene.setRuler(playing);
-    Sound.background(playing ? 'sky' : ['home', 'pick', 'tasks', 'stats'].includes(view) ? 'village' : null);
+    Sound.background(playing ? 'sky' : ['home', 'pick', 'tasks', 'stats', 'account'].includes(view) ? 'village' : null);
   }
 
   // Brz dupli Enter ne sme da preskoči presudu ili rezultat.
@@ -284,7 +293,7 @@
 
   function takePicked() {
     data.skipped = QUESTIONS.map(({ id }) => id).filter((id) => !picked.has(id));
-    Store.save(data);
+    save();
     start('classic');
   }
 
@@ -416,7 +425,7 @@
     }
     if (session.mode === 'daily') session.reward = Store.saveDaily(data, session.number, session.answers, outcome.over);
     if (outcome.over) session.badges = Badges.earn(data, session);
-    if (outcome.over || session.mode === 'daily') Store.save(data);
+    if (outcome.over || session.mode === 'daily') save();
 
     input.blur();
     drawPips();
@@ -502,7 +511,7 @@
   function finish() {
     const record = session.ranked && Store.saveBest(data, session.mode, session.points);
     if (session.mode === 'classic') Store.saveRecent(data, session.answers.map((answer) => answer.id));
-    Store.save(data);
+    save();
     showResult(record);
     playResult([
       record && ['record', 1],
@@ -709,7 +718,7 @@
     tried = ware;
     if (Garage.owns(data, ware.item)) {
       Garage.use(data, ware.shelf, ware.item);
-      Store.save(data);
+      save();
     }
     Scene.setLook(triedLook(), true);
     Sound.play('click');
@@ -718,7 +727,7 @@
 
   function buy() {
     if (!Garage.buy(data, tried.shelf, tried.item)) return;
-    Store.save(data);
+    save();
     Sound.play('buy');
     drawGarage();
     tried.button.focus({ preventScroll: true }); // dugme za kupovinu je upravo nestalo
@@ -851,6 +860,89 @@
     $('stats-open').focus({ preventScroll: true });
   }
 
+  // --- Nalog -----------------------------------------------------------------------------
+
+  let accountNote = ''; // poruka o poslednjem kliku, dok se stanje ne promeni
+
+  // Zove se i kad sa naloga stigne nov napredak, pa crta i deo koji se upravo vidi.
+  function drawAccount() {
+    if (!account) return;
+    const { user, state } = account;
+    const { view } = app.dataset;
+    const lost = !user && state === 'out' && data.cloud; // prijava je istekla
+    $('account-label').textContent = user ? 'Nalog' : 'Sačuvaj napredak';
+    $('account-text').textContent = user ? `Prijavljen nalog: ${user.name}. Napredak je isti na svakom uređaju na kom se prijaviš.`
+      : lost ? 'Prijava je istekla. Prijavi se ponovo da se napredak i dalje čuva.'
+        : 'Prijavi se i nastavi na bilo kom uređaju. Sve što imaš ovde prelazi na nalog, a igra radi i bez prijave.';
+    $('account-status').textContent = accountNote || {
+      loading: 'Učitavam prijavu…', saving: 'Čuvam…', saved: 'Sve je sačuvano.',
+      error: user ? 'Nije sačuvano na nalogu. Proveri internet, pa probaj ponovo.' : 'Prijava ne može da se učita. Proveri internet, pa probaj ponovo.',
+    }[state] || '';
+    $('account-in').hidden = Boolean(user);
+    $('account-in').disabled = state === 'loading';
+    $('account-in').textContent = !user && state === 'error' ? 'Probaj ponovo' : 'Prijavi se preko Google naloga';
+    $('account-sync').hidden = !user || state !== 'error';
+    $('account-out').hidden = $('account-delete').hidden = !user;
+    if (view === 'home') drawHome();
+    if (view === 'home' || view === 'account') Scene.setLook(Garage.look(data));
+    if (view === 'garage') drawGarage();
+    if (view === 'stats' && state === 'saved') drawStats();
+    if (view === 'tasks' && state === 'saved') tasksDay = 0; // sledeći otkucaj crta nove brojke
+  }
+
+  function openAccount() {
+    Sound.play('click');
+    accountNote = '';
+    show('account');
+    account.open(); // unapred, jer prozor za prijavu mora da se otvori odmah na klik
+    drawAccount();
+    $('account-close').focus({ preventScroll: true });
+  }
+
+  function closeAccount() {
+    Sound.play('click');
+    goHome();
+    $('account-open').focus({ preventScroll: true });
+  }
+
+  const ACCOUNT_ERRORS = {
+    'auth/popup-closed-by-user': '', 'auth/cancelled-popup-request': '', 'auth/user-cancelled': '',
+    'auth/popup-blocked': 'Pregledač je blokirao prozor za prijavu. Dozvoli iskačuće prozore, pa probaj ponovo.',
+    'auth/user-mismatch': 'Izabran je drugi Google nalog, pa ništa nije obrisano.',
+    'auth/network-request-failed': 'Nema veze sa internetom. Probaj ponovo.',
+  };
+
+  async function accountStep(work) {
+    accountNote = '';
+    try {
+      accountNote = (await work()) || '';
+    } catch (error) {
+      accountNote = ACCOUNT_ERRORS[error.code] ?? 'Nije uspelo. Ako si igru otvorio iz druge aplikacije, probaj u običnom pregledaču.';
+    }
+    drawAccount();
+  }
+
+  $('account-open').addEventListener('click', openAccount);
+  $('account-close').addEventListener('click', closeAccount);
+  $('account-in').addEventListener('click', () => (account.state === 'error' ? account.open() : accountStep(async () => { await account.signIn(); })));
+  $('account-sync').addEventListener('click', () => accountStep(async () => { await account.sync(); }));
+  $('account-out').addEventListener('click', () => accountStep(async () => (await account.signOut()
+    ? 'Odjava je uspela. Napredak te čeka na nalogu.' : 'Odjava nije uspela, jer poslednji napredak još nije sačuvan. Proveri internet.')));
+  $('account-delete').addEventListener('click', () => $('erase').showModal());
+  $('erase-no').addEventListener('click', () => $('erase').close());
+  $('erase-yes').addEventListener('click', () => {
+    $('erase').close();
+    accountStep(async () => { await account.remove(); return 'Nalog je obrisan. Napredak je ostao na ovom uređaju.'; });
+  });
+
+  let synced = 0; // kad je igrač poslednji put otišao ili se vratio
+  document.addEventListener('visibilitychange', () => {
+    if (!account.user) return;
+    if (document.hidden ? account.dirty : performance.now() - synced > 60000) account.sync();
+    synced = performance.now();
+  });
+  addEventListener('online', () => account.dirty && account.sync());
+
   // --- Dugmad ----------------------------------------------------------------------------
 
   function setSound(on) {
@@ -906,7 +998,7 @@
   $('sound').addEventListener('click', () => {
     setSound(!Sound.enabled);
     data.sound = Sound.enabled;
-    Store.save(data);
+    save();
     Sound.play('click');
   });
 
@@ -928,12 +1020,13 @@
     else if (view === 'pick' && key === 'Enter' && !event.target.closest('#pick header, #pick-all, #pick-go')) {
       event.preventDefault();
       if (picked.size) takePicked();
-    } else if (key === 'Escape' && (session || view === 'garage' || view === 'stats' || view === 'pick' || view === 'tasks')) {
+    } else if (key === 'Escape' && (session || view === 'garage' || view === 'stats' || view === 'pick' || view === 'tasks' || view === 'account')) {
       event.preventDefault(); // inače bi isti pritisak odmah i zatvorio prozor
       if (view === 'garage') closeGarage();
       else if (view === 'stats') closeStats();
       else if (view === 'pick') closePick();
       else if (view === 'tasks') closeTasks();
+      else if (view === 'account') closeAccount();
       else if (view === 'result') goHome();
       else leave();
     }
@@ -954,6 +1047,7 @@
   $('ranks-note').textContent = `${Ranks.LIST.map(({ name, from, coins: prize }) => `${name}: ${points(from)}, +${coins(prize)}`).join('. ')}.`;
   drawHome();
   show('home');
+  if (Cloud.ready && data.cloud) account.open();
   setInterval(() => {
     if (!$('home').hidden) drawHome();
     if (!$('tasks').hidden) tickTasks();

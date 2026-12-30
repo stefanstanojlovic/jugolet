@@ -1083,6 +1083,13 @@ button { cursor: pointer; }
   .way--daily .way__far { font-size: 1.75rem; }
 }
 
+/* --- Nalog --- */
+
+.account > * + * { margin-top: 0.875rem; }
+.account__text { line-height: 1.3; text-wrap: pretty; }
+.account__status { min-height: 1.3em; font-weight: 700; line-height: 1.3; }
+.account__buttons { display: grid; gap: 0.875rem; margin-inline: var(--u); }
+
 /* --- Telefon: sve je sitnije nego na računaru, a dugmad ostaju dovoljno velika za prst --- */
 
 @media (max-aspect-ratio: 5/4) and (max-width: 599px), (max-height: 520px) and (min-aspect-ratio: 5/4) {

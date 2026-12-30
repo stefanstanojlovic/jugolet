@@ -21,6 +21,10 @@
     <div class="odometer" id="odometer" aria-hidden="true" hidden></div>
     <button class="link" id="how" type="button">Kako se igra</button>
     <div class="hud__tools">
+      <button class="tool tool--named" id="account-open" type="button" hidden>
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M4 1h4v1h1v3H8v1H4V5H3V2h1zM3 7h6v1h1v1h1v2H1V9h1V8h1z"/></svg>
+        <span id="account-label">Sačuvaj napredak</span>
+      </button>
       <button class="tool tool--named" id="stats-open" type="button">
         <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 7h2v4H1zM5 4h2v7H5zM9 1h2v10H9z"/></svg>
         <span>Statistika</span>
@@ -130,6 +134,22 @@
       <ul class="tasks" id="tasks-list"></ul>
       <p class="tasks__all" id="tasks-all"></p>
       <p class="slip__small">Računa se svaki završen let. Novi zadaci stižu za <span id="tasks-time"></span>.</p>
+    </section>
+
+    <section class="slip account" id="account" aria-labelledby="account-title" hidden>
+      <header class="stats__head">
+        <h2 id="account-title">Nalog</h2>
+        <button class="button button--quiet" id="account-close" type="button">Nazad</button>
+      </header>
+      <p class="account__text" id="account-text"></p>
+      <p class="account__status" id="account-status" role="status"></p>
+      <div class="account__buttons">
+        <button class="button button--go" id="account-in" type="button">Prijavi se preko Google naloga</button>
+        <button class="button button--go" id="account-sync" type="button">Sačuvaj sada</button>
+        <button class="button" id="account-out" type="button">Odjavi se</button>
+      </div>
+      <p class="slip__small"><a href="privatnost.html" target="_blank" rel="noopener">Šta se čuva i ko to vidi</a></p>
+      <button class="report__button" id="account-delete" type="button">Obriši nalog</button>
     </section>
 
     <section class="slip stats" id="stats" aria-labelledby="stats-title" hidden>
@@ -243,6 +263,15 @@
   </form>
 </dialog>
 
+<dialog class="board dialog" id="erase" aria-labelledby="erase-title">
+  <h2 id="erase-title">Obrisati nalog?</h2>
+  <p>Napredak se trajno briše sa servera i drugi uređaji ga više ne dobijaju. Na ovom uređaju ostaje. Google će tražiti da potvrdiš da si to ti.</p>
+  <div class="question__buttons">
+    <button class="button button--quiet" id="erase-yes" type="button">Obriši</button>
+    <button class="button button--go" id="erase-no" type="button">Odustani</button>
+  </div>
+</dialog>
+
 <script src="js/questions/index.js"></script>
 <script src="js/questions/hrana.js"></script>
 <script src="js/questions/kuca.js"></script>
@@ -267,6 +296,8 @@
 <script src="js/badges.js"></script>
 <script src="js/tasks.js"></script>
 <script src="js/store.js"></script>
+<script src="js/account.js"></script>
+<script src="js/cloud.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/sprites.js"></script>
 <script src="js/world.js"></script>

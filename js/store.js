@@ -17,6 +17,7 @@ const Store = (() => {
     stats: Stats.fresh(),
     badges: [], // id osvojenih bedževa
     tasks: { day: 0, values: {} }, // napredak u zadacima tog dana, po id zadatka
+    cloud: null, // veza sa nalogom, vidi js/account.js
   });
 
   // Prima i pokvaren ili nepotpun zapis, i uvek vraća ispravan.
@@ -46,6 +47,12 @@ const Store = (() => {
     if (Number.isInteger(saved.tasks?.day)) {
       const values = Object.entries(saved.tasks.values ?? {}).filter(([, value]) => Number.isFinite(value) && value > 0);
       data.tasks = { day: saved.tasks.day, values: Object.fromEntries(values) };
+    }
+
+    if (typeof saved.cloud?.uid === 'string') {
+      const { uid, base, pending } = saved.cloud;
+      const plain = (one) => read(JSON.stringify({ ...one, cloud: null }));
+      data.cloud = { uid, base: base ? plain(base) : null, pending: pending?.op && pending.before ? { op: pending.op, before: plain(pending.before) } : null };
     }
 
     const { coins, money, owned, using, badges } = saved;

@@ -50,6 +50,15 @@ node --test
 
 Proveravaju pitanja, prepoznavanje odgovora, pravila, tok leta, garažu i čuvanje rezultata.
 
+## Nalog
+
+Igrač može da se prijavi preko Google naloga, pa mu je napredak isti na svim uređajima. Prijavu i podatke drži Firebase, u kolekciji `igraci`, po jedan zapis za svakog. Bez prijave se sve čuva samo u pregledaču.
+
+- `js/account.js` spaja napredak sa uređaja i sa servera. Na server ide samo razlika od poslednjeg slanja, pa se ništa ne sabira dvaput.
+- `js/cloud.js` je veza sa Firebase. Podešavanja projekta su u `CONFIG`, a dok je tu `null`, igra ne nudi nalog.
+- `firestore.rules` su pravila pristupa. Posle svake izmene moraju ručno da se objave u Firebase konzoli.
+- `privatnost.html` kaže igračima šta se čuva. Menja se kad se promeni i ono što se čuva.
+
 ## Dodavanje pitanja
 
 Svaka kategorija je jedan fajl u `js/questions`, a oblik pitanja je opisan na vrhu fajla `js/questions/index.js`.
