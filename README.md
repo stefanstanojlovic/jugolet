@@ -77,6 +77,10 @@ Prosečan let donosi oko 34 coins, a savršen 70. Od toga se polazi za cene: sit
 
 Nivo se računa iz svih osvojenih poena u statistici. Drugi nivo traži 300 poena, a svaki sledeći za 300 više od prethodnog, pa prosečan igrač stiže do 10. nivoa za oko 40 letova. Titule su u `TITLES` u `js/levels.js`.
 
+## Dnevni zadaci
+
+Svakog dana su tri zadatka, isti za sve: lak, srednji i težak. Svaki donosi 5 coins, a sva tri još 10, pa je to najviše 25 dnevno, manje od jednog prosečnog leta. Računaju se svi završeni letovi. Spiskovi su u `POOLS` u `js/tasks.js`, a nov zadatak je jedan red.
+
 ## Dodavanje bedževa
 
 Bedž je jedan red u `js/badges.js` i crtež od 12 x 12 slova pod istim `id` u `BADGES` u `js/sprites.js`. Bedževi ne donose coins, da ne bi poremetili cene u garaži.
@@ -91,6 +95,7 @@ Bedž je jedan red u `js/badges.js` i crtež od 12 x 12 slova pod istim `id` u `
 | `js/session.js` | tok jednog leta |
 | `js/stats.js` | statistika igrača: brojanje letova, odgovora i kategorija |
 | `js/levels.js` | nivo vozača: poeni po nivou, titule i nagrada |
+| `js/tasks.js` | dnevni zadaci: spisak, izbor za dan, napredak i nagrada |
 | `js/badges.js` | bedževi: uslovi, imena i poruke |
 | `js/garage.js` | roba u garaži, cene, zarada i kupovina |
 | `js/store.js` | rezultati, niz dana i kupljena roba, sačuvani u pregledaču |

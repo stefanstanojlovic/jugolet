@@ -22,6 +22,11 @@
     <button class="link" id="how" type="button">Kako se igra</button>
     <div class="hud__tools">
       <p class="streak" id="streak" hidden></p>
+      <button class="tool tool--named tool--tasks" id="tasks-open" type="button">
+        <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1h2v2H1zM5 1h6v2H5zM1 5h2v2H1zM5 5h6v2H5zM1 9h2v2H1zM5 9h6v2H5z"/></svg>
+        <span>Zadaci</span>
+        <strong id="tasks-count"></strong>
+      </button>
       <button class="tool tool--named" id="stats-open" type="button">
         <svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 7h2v4H1zM5 4h2v7H5zM9 1h2v10H9z"/></svg>
         <span>Statistika</span>
@@ -107,6 +112,16 @@
       <button class="button button--go button--enter" id="pick-go" type="button">Poleti</button>
     </section>
 
+    <section class="slip" id="tasks" aria-labelledby="tasks-title" hidden>
+      <header class="stats__head">
+        <h2 id="tasks-title">Dnevni zadaci</h2>
+        <button class="button button--go" id="tasks-close" type="button">Nazad</button>
+      </header>
+      <ul class="tasks" id="tasks-list"></ul>
+      <p class="tasks__all" id="tasks-all"></p>
+      <p class="slip__small">Računa se svaki završen let. Novi zadaci stižu za <span id="tasks-time"></span>.</p>
+    </section>
+
     <section class="slip stats" id="stats" aria-labelledby="stats-title" hidden>
       <header class="stats__head">
         <h2 id="stats-title">Statistika</h2>
@@ -171,6 +186,11 @@
       </div>
       <p class="slip__copy" id="share-status" role="status"></p>
       <div class="level" id="result-level"></div>
+      <div id="result-tasks" hidden>
+        <h3 class="slip__label">Dnevni zadaci</h3>
+        <ul class="tasks" id="result-tasks-list"></ul>
+        <p class="tasks__all is-done" id="result-tasks-all"></p>
+      </div>
       <ul class="medals medals--new" id="result-badges" hidden></ul>
       <h3 class="slip__label">Tvoji odgovori</h3>
       <ol class="slip__list" id="answers"></ol>
@@ -196,6 +216,7 @@
     <p><strong>Beskrajni let</strong> počinje sa tri balona. Kad preskočiš ili zakasniš, jedan pukne, a odgovor od 100 poena ga vraća.</p>
     <p><strong>U garaži</strong> za coins otključavaš druge automobile, boje, balone i dim. Svakih 10 poena je jedan coin, a 7 dnevnih letova dan za danom donosi još 20.</p>
     <p><strong>Nivo vozača</strong> raste od svih osvojenih poena, a svaki nov nivo donosi 10 coins.</p>
+    <p><strong>Dnevni zadaci</strong> su svakog dana novi. Svaki donosi 5 coins, a sva tri još 10.</p>
     <p>Piši latinicom, ćirilicom ili bez kvačica, sve se priznaje. Table sa odgovorima su procena autora igre, a ne prava anketa.</p>
   </div>
   <form method="dialog"><button class="button button--go">Jasno</button></form>
@@ -231,6 +252,7 @@
 <script src="js/stats.js"></script>
 <script src="js/levels.js"></script>
 <script src="js/badges.js"></script>
+<script src="js/tasks.js"></script>
 <script src="js/store.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/sprites.js"></script>

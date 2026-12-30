@@ -16,6 +16,7 @@ const Store = (() => {
     using: {}, // šta je na autu, po polici
     stats: Stats.fresh(),
     badges: [], // id osvojenih bedževa
+    tasks: { day: 0, values: {} }, // napredak u zadacima tog dana, po id zadatka
   });
 
   // Prima i pokvaren ili nepotpun zapis, i uvek vraća ispravan.
@@ -41,6 +42,11 @@ const Store = (() => {
     if (Array.isArray(recent)) data.recent = recent.filter((id) => typeof id === 'string').slice(-RECENT);
     if (Array.isArray(saved.skipped)) data.skipped = [...new Set(saved.skipped.filter((id) => typeof id === 'string'))];
     if (typeof sound === 'boolean') data.sound = sound;
+
+    if (Number.isInteger(saved.tasks?.day)) {
+      const values = Object.entries(saved.tasks.values ?? {}).filter(([, value]) => Number.isFinite(value) && value > 0);
+      data.tasks = { day: saved.tasks.day, values: Object.fromEntries(values) };
+    }
 
     const { coins, money, owned, using, badges } = saved;
     if (Array.isArray(badges)) data.badges = [...new Set(badges.filter((id) => typeof id === 'string'))];

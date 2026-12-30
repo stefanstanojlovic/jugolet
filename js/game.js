@@ -81,19 +81,37 @@
     fill.style.setProperty('--part', now.part);
   }
 
+  // Red sa zadatkom: tekst, traka i dokle se stiglo. Sa `before` se traka puni od stanja pre leta.
+  function taskRow({ task, value, done, before = value }) {
+    const row = make('li', done ? 'task is-done' : 'task');
+    const bar = make('span', 'level__bar');
+    const fill = make('span', 'level__fill');
+    bar.append(fill);
+    fill.style.setProperty('--part', before / task.goal);
+    row.append(make('span', 'task__text', task.text), make('span', 'task__prize', `+${coins(Tasks.COINS)}`), bar,
+      make('span', 'task__count', done ? 'Urađeno!' : `${Rules.withDots(value)} od ${Rules.withDots(task.goal)}`));
+    return row;
+  }
+
+  function drawTasks(list, tasks) {
+    list.replaceChildren(...tasks.map(taskRow));
+    void list.offsetWidth; // kao kod nivoa: prvo stanje pre leta, pa se traka puni
+    list.querySelectorAll('.level__fill').forEach((fill, i) => fill.style.setProperty('--part', tasks[i].value / tasks[i].task.goal));
+  }
+
   // --- Koji deo stranice se vidi ------------------------------------------------
 
   function show(view) {
     if (app.dataset.view !== view) shownAt = performance.now();
     app.dataset.view = view;
-    for (const id of ['home', 'pick', 'stats', 'garage', 'question', 'verdict', 'result']) $(id).hidden = id !== view;
+    for (const id of ['home', 'pick', 'tasks', 'stats', 'garage', 'question', 'verdict', 'result']) $(id).hidden = id !== view;
     $('tag').hidden = view !== 'flight';
     if (view !== 'flight' && view !== 'verdict') $('zone').hidden = true;
     const playing = view === 'question' || view === 'flight' || view === 'verdict';
     for (const id of ['odometer', 'pips', 'quit']) $(id).hidden = !playing;
-    $('how').hidden = $('stats-open').hidden = view !== 'home';
+    $('how').hidden = $('tasks-open').hidden = $('stats-open').hidden = view !== 'home';
     $('streak').hidden = view !== 'home' || !Store.streakOn(data, today());
-    Scene.setStage(playing ? 'play' : view === 'stats' || view === 'pick' ? 'home' : view);
+    Scene.setStage(playing ? 'play' : ['stats', 'pick', 'tasks'].includes(view) ? 'home' : view);
     Scene.setRuler(playing);
   }
 
@@ -122,8 +140,13 @@
       $('home-level').dataset.total = all;
       drawLevel($('home-level'), all);
     }
+    const tasks = Tasks.list(data, number);
+    const ready = tasks.filter(({ done }) => done).length;
+    $('tasks-count').textContent = `${ready}/${tasks.length}`;
+    $('tasks-open').classList.toggle('is-done', ready === tasks.length);
+    $('tasks-open').setAttribute('aria-label', `Dnevni zadaci: urađeno ${ready} od ${tasks.length}`);
     const days = Store.streakOn(data, number);
-    $('streak').replaceChildren(`Niz: ${daysText(days)}`, make('span', 'streak__next', `, još ${Garage.untilReward(days)} do nagrade`));
+    $('streak').replaceChildren(`Niz: ${days}`, make('span', 'streak__days', ` ${Rules.plural(days, 'dan', 'dana', 'dana')}`), make('span', 'streak__next', `, još ${Garage.untilReward(days)} do nagrade`));
   }
 
   // Ono što CSS ne može sam da izmeri: dokle je trava, a dokle auto u letu i u
@@ -367,7 +390,9 @@
     if (outcome.over) {
       session.earned = Garage.earn(data, session.points);
       const before = Stats.total(data.stats);
-      Stats.add(data.stats, session, (question) => questionById.get(question)?.category.id);
+      const categoryOf = (question) => questionById.get(question)?.category.id;
+      Stats.add(data.stats, session, categoryOf);
+      session.tasks = Tasks.earn(data, today(), session, categoryOf);
       session.climb = { before, coins: Levels.earn(data, before, Stats.total(data.stats)) };
     }
     if (session.mode === 'daily') session.reward = Store.saveDaily(data, session.number, session.answers, outcome.over);
@@ -529,6 +554,10 @@
     $('result-pay').textContent = `+${coins(session.earned ?? 0)}`;
     $('result-reward').hidden = !session.reward;
     $('result-reward').textContent = `+${coins(session.reward ?? 0)} za niz od ${daysText(data.streak.days)}!`;
+    const tasks = session.tasks ?? { moved: [] };
+    $('result-tasks').hidden = !tasks.moved.length;
+    $('result-tasks-all').hidden = !tasks.all;
+    $('result-tasks-all').textContent = `Sva tri zadatka! +${coins(Tasks.ALL)}`;
     const won = session.badges ?? [];
     $('result-badges').hidden = !won.length;
     $('result-badges').replaceChildren(...won.map((one) => medal({ ...one, name: `Novi bedž: ${one.name}` }, one.note)));
@@ -539,10 +568,11 @@
     $('answers').replaceChildren(...known.map(answerRow));
     show('result');
     const level = drawResultLevel();
+    drawTasks($('result-tasks-list'), tasks.moved);
     $('result').scrollTop = 0;
     if (mode === 'daily' && !Scene.moving) Scene.jumpTo(meters);
     $('again').focus({ preventScroll: true });
-    $('live').textContent = withCar(`Kraj leta. {Auto} je stigao do ${Rules.formatAltitude(meters)}.${session.earned ? ` Zarada je ${coins(session.earned)}.` : ''}${session.reward ? ` Nagrada za niz je ${coins(session.reward)}.` : ''}${level}${won.map(({ name }) => ` Novi bedž: ${name}.`).join('')}`);
+    $('live').textContent = withCar(`Kraj leta. {Auto} je stigao do ${Rules.formatAltitude(meters)}.${session.earned ? ` Zarada je ${coins(session.earned)}.` : ''}${tasks.coins ? ` Zadaci su doneli ${coins(tasks.coins)}.` : ''}${session.reward ? ` Nagrada za niz je ${coins(session.reward)}.` : ''}${level}${won.map(({ name }) => ` Novi bedž: ${name}.`).join('')}`);
   }
 
   // Vraća rečenicu za čitač ekrana kad je dostignut nov nivo.
@@ -680,6 +710,36 @@
     }
   }
 
+  // --- Dnevni zadaci ---------------------------------------------------------------------
+
+  let tasksDay = 0; // dan koji je na tabli, da se u ponoć pokažu novi zadaci
+
+  function tickTasks() {
+    $('tasks-time').textContent = time(Rules.belgradeNow().secondsToMidnight);
+    if (tasksDay === today()) return;
+    tasksDay = today();
+    const tasks = Tasks.list(data, tasksDay);
+    const all = tasks.every(({ done }) => done);
+    drawTasks($('tasks-list'), tasks);
+    $('tasks-all').classList.toggle('is-done', all);
+    $('tasks-all').textContent = all ? 'Sve je urađeno za danas. Svaka čast!' : `Za sva tri dobijaš još ${coins(Tasks.ALL)}.`;
+  }
+
+  function openTasks() {
+    Sound.play('click');
+    tasksDay = 0;
+    tickTasks();
+    show('tasks');
+    $('tasks').scrollTop = 0;
+    $('tasks-close').focus({ preventScroll: true });
+  }
+
+  function closeTasks() {
+    Sound.play('click');
+    goHome();
+    $('tasks-open').focus({ preventScroll: true });
+  }
+
   // --- Statistika ------------------------------------------------------------------------
 
   function drawStats() {
@@ -786,6 +846,8 @@
   $('garage-open').addEventListener('click', openGarage);
   $('result-garage').addEventListener('click', openGarage);
   $('garage-close').addEventListener('click', closeGarage);
+  $('tasks-open').addEventListener('click', openTasks);
+  $('tasks-close').addEventListener('click', closeTasks);
   $('stats-open').addEventListener('click', openStats);
   $('home-level').addEventListener('click', openStats);
   $('stats-close').addEventListener('click', closeStats);
@@ -818,11 +880,12 @@
     else if (view === 'pick' && key === 'Enter' && !event.target.closest('#pick header, #pick-all, #pick-go')) {
       event.preventDefault();
       if (picked.size) takePicked();
-    } else if (key === 'Escape' && (session || view === 'garage' || view === 'stats' || view === 'pick')) {
+    } else if (key === 'Escape' && (session || view === 'garage' || view === 'stats' || view === 'pick' || view === 'tasks')) {
       event.preventDefault(); // inače bi isti pritisak odmah i zatvorio prozor
       if (view === 'garage') closeGarage();
       else if (view === 'stats') closeStats();
       else if (view === 'pick') closePick();
+      else if (view === 'tasks') closeTasks();
       else if (view === 'result') goHome();
       else leave();
     }
@@ -842,7 +905,10 @@
   buildPick();
   drawHome();
   show('home');
-  setInterval(() => !$('home').hidden && drawHome(), 1000);
+  setInterval(() => {
+    if (!$('home').hidden) drawHome();
+    if (!$('tasks').hidden) tickTasks();
+  }, 1000);
   // Spisak svih reči traži oko pola sekunde, pa čeka da se početni ekran prikaže.
   (window.requestIdleCallback ?? setTimeout)(() => Matcher.learnWords(QUESTIONS), { timeout: 1500 });
   addEventListener('resize', () => requestAnimationFrame(measure));
