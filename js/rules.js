@@ -145,6 +145,14 @@ const Rules = (() => {
     return queue;
   }
 
+  // Adresa igre za tekst koji se deli. Kad je igra na računaru ili ugrađena u
+  // drugu stranicu, adresa ne bi vredela nikome drugom, pa se izostavlja.
+  function publicLink({ hostname, origin, pathname }) {
+    if (/(^|\.)jugolet\.(rs|com)$/.test(hostname)) return 'jugolet.rs';
+    if (hostname.endsWith('.github.io')) return origin + pathname.replace(/\/(index\.html)?$/, '');
+    return '';
+  }
+
   function shareText({ mode, number, points, answers, link }) {
     const meters = altitudeFor(points);
     const title = mode === 'daily' ? `Jugolet #${number}` : mode === 'endless' ? 'Jugolet, beskrajni let' : 'Jugolet, klasični let';
@@ -159,6 +167,6 @@ const Rules = (() => {
   return {
     SECONDS, PER_GAME, LIVES, TIERS, ZONES, FIRST_DAY,
     tierFor, altitudeFor, zoneIndexFor, formatAltitude, withDots, plural,
-    belgradeNow, daysBetween, dailyNumber, dailySet, classicSet, endlessQueue, shareText, randomFrom, shuffle,
+    belgradeNow, daysBetween, dailyNumber, dailySet, classicSet, endlessQueue, publicLink, shareText, randomFrom, shuffle,
   };
 })();

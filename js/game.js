@@ -4,8 +4,6 @@
   const app = $('app');
   const input = $('answer');
 
-  // Adresa ide u tekst za deljenje tek kad igra stoji na svom domenu.
-  const SITE = /(^|\.)jugolet\.(rs|com)$/.test(location.hostname) ? 'jugolet.rs' : '';
   const COUNTDOWN = 3;
   const FLIGHT_SECONDS = { 100: 3.2, 64: 2.7, 32: 2.3, 16: 1.8, 8: 1.4, 4: 1.2 };
 
@@ -405,7 +403,7 @@
 
   async function share() {
     Sound.play('click');
-    const text = Rules.shareText({ ...session, link: SITE });
+    const text = Rules.shareText({ ...session, link: Rules.publicLink(location) });
     const framed = window.self !== window.top;
     if (navigator.share && !framed && matchMedia('(pointer: coarse)').matches) {
       try {

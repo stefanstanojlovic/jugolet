@@ -81,3 +81,13 @@ test('tekst za deljenje ne otkriva odgovore', () => {
   assert.equal(text, 'Jugolet #3\n822 m, 224/700\nDolina\n🟩🟦🟨🟧🟥🟪⬜\njugolet.rs');
   assert.ok(!text.includes('tajna'));
 });
+
+test('adresa se deli samo sa javnog linka', () => {
+  const link = (address) => Rules.publicLink(new URL(address));
+  assert.equal(link('https://jugolet.rs/'), 'jugolet.rs');
+  assert.equal(link('https://www.jugolet.com/index.html'), 'jugolet.rs');
+  assert.equal(link('https://neko.github.io/jugolet/'), 'https://neko.github.io/jugolet');
+  assert.equal(link('https://neko.github.io/jugolet/index.html'), 'https://neko.github.io/jugolet');
+  assert.equal(link('http://localhost:4173/'), '');
+  assert.equal(link('https://nijejugolet.rs.example.com/'), '');
+});
