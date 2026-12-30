@@ -43,12 +43,12 @@ QUESTIONS.push({
       top: [
         'parfem',
         'novac | pare | koverta',
+        'nakit | ogrlica | narukvica | minđuše',
         'knjiga',
         'sat | ručni sat',
         'majica | garderoba | odeća',
         'čokolada | bombonjera | slatkiši',
         'cveće | buket | ruže',
-        'nakit | ogrlica | narukvica | minđuše',
         'igračka',
       ],
       mid: 'vino | flaša vina; čarape; telefon | mobilni; novčanik; torta; patike; viski | rakija | piće; šolja; tašna | torba; vaučer; prsten; auto; lopta; bicikl; plišani meda | meda; dres; kafa',

@@ -118,7 +118,7 @@ QUESTIONS.push({
         'ljiljan | krin',
         'visibaba',
       ],
-      mid: 'jorgovan; maslačak; kamilica; muškatla; narcis; hortenzija; zumbul; gerber; jagorčevina; đurđevak; lavanda; perunika | iris; božur; petunija; hrizantema; magnolija; kadifica | kadife; krizantema',
+      mid: 'jorgovan; maslačak; kamilica; muškatla; narcis; hortenzija; zumbul; gerber; jagorčevina; đurđevak; lavanda; perunika | iris; božur; petunija; hrizantema | krizantema; magnolija; kadifica | kadife',
       low: 'begonija; neven; dalija | georgina; kaktus; azaleja; gladiola; frezija; ciklama; krokus | šafran; mak | bulka; različak; jasmin; lokvanj; lotos; hibiskus; zevalica; surfinija; dragoljub; noćurak | noćna frajla; dan i noć | daninoć; čuvarkuća; kala; fuksija; kukurek; kamelija; božićna zvezda; trešnjin cvet | cvet trešnje; lepa kata; runolist; ramonda | natalijina ramonda; strelicija; gipsofila; detelina; lipa; bagrem; spomenak; sinđelić; karfiol; oleander; vrbena; ruzmarin; bosiljak; đurđica; amarilis; anemona; bugenvilija; kantarion',
     },
     {

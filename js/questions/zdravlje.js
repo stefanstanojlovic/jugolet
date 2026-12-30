@@ -108,7 +108,7 @@ QUESTIONS.push({
         'stolica | zubarska stolica',
         'karijes | pokvaren zub',
       ],
-      mid: 'proteza; klešta; krunica | most; beli mantil | mantil; zvuk | zvuk bušilice; četkica za zube | četkica; skupo | novac | pare | račun; ogledalce; proteza za zube | aparatić | bravice | fiksna proteza; umnjak; otvorena usta | usta; lekar | doktor; maska; vata | tupfer; pasta za zube; krv; otečen obraz | utrnulost | utrnuta usta; izbeljivanje zuba | beli zubi; kamenac | skidanje kamenca',
+      mid: 'proteza; klešta; krunica | most; beli mantil | mantil; zvuk | zvuk bušilice; četkica za zube | četkica; skupo | novac | pare | račun; ogledalce; aparatić | bravice | fiksna proteza | proteza za zube; umnjak; otvorena usta | usta; lekar | doktor; maska; vata | tupfer; pasta za zube; krv; otečen obraz | utrnulost | utrnuta usta; izbeljivanje zuba | beli zubi; kamenac | skidanje kamenca',
       low: 'reflektor | lampa | svetlo; čekaonica | čekanje; suze | plakanje; ispiranje usta | čaša vode | ispiranje; rukavice; konac za zube; implant | implanti; miris | miris ordinacije; vikanje | vrištanje; živac | lečenje živca; pljuvanje; znojenje; pištolj | pumpica | usisivač za pljuvačku; slatkiši | čokolada; detinjstvo; bežanje; rendgen | snimak zuba; zubić vila; osmeh; nerv; školski zubar | škola; koren; kasetofon | radio; tresenje; gleđ; zubobolja; igla; mlečni zub; otisak; sestra; zakazan termin | termin; mučenje; Turska',
     },
     {
