@@ -24,6 +24,7 @@
   --digit: 2.25rem;
 
   --u: 3px; /* debljina ivice, otprilike jedan piksel scene */
+  --pixel: 3px; /* tačan piksel scene; upisuje ga js/game.js, zajedno sa visinama */
   --frame: 0 calc(var(--u) * -1) var(--ink), 0 var(--u) var(--ink), calc(var(--u) * -1) 0 var(--ink), var(--u) 0 var(--ink);
 
   font-size: clamp(100%, min(1.25vw, 2.35vh), 175%);
@@ -651,7 +652,6 @@ button { cursor: pointer; }
 
 .ware canvas { width: calc(var(--icon) * 17); height: calc(var(--icon) * 18); object-fit: cover; object-position: top; image-rendering: pixelated; }
 .ware span { justify-self: stretch; padding-bottom: 0.1875rem; font: 400 1.125rem/1.2 var(--display); }
-.shelf--paint canvas { height: calc(var(--icon) * 13); object-position: 0 60%; }
 
 /* Modeli imaju širu sličicu, sa celim autom i imenom */
 .shelf--car .ware { grid-template-columns: 1fr auto; }
@@ -668,6 +668,36 @@ button { cursor: pointer; }
 .garage__foot p { display: flex; flex-wrap: wrap; gap: 0 0.75rem; align-items: baseline; margin-bottom: 0.625rem; font-weight: 700; }
 .garage__name { font: 400 1.75rem/1 var(--display); }
 .garage .question__buttons { margin-inline: var(--u); }
+
+/* --- Boje: auto u garaži stoji na postolju, a kockice farbe su na njegovoj prednjoj strani --- */
+
+.workshop { display: contents; }
+
+.stand {
+  --p: max(3px, var(--pixel)); /* krupnoća postolja: kao na autu, ali da kockice ne budu presitne */
+  --left: max(var(--side) + var(--column) + 1rem, var(--car-x) * 100vw - var(--p) * 67);
+  position: absolute;
+  top: var(--floor);
+  left: var(--left);
+  width: calc(var(--p) * 134);
+  max-width: calc(100% - var(--left) - var(--side));
+  padding: calc(var(--p) * 6) calc(var(--p) * 4) calc(var(--p) * 2);
+  background: /* senka ispod auta, pa daske */
+    linear-gradient(var(--shade) 0 0) calc(var(--car-x) * 100vw - var(--left) - var(--pixel) * 29) 0 / calc(var(--pixel) * 58) calc(var(--p) * 2) no-repeat,
+    linear-gradient(#d29a62 0 calc(var(--p) * 2), #8f5a34 0 calc(var(--p) * 3), var(--brown) 0 calc(100% - var(--p)), #5f3b25 0);
+  box-shadow: var(--frame), 0 calc(var(--u) * 3) 0 var(--u) var(--shade);
+  color: #fff6dc;
+  animation: enter 0.28s 0.1s steps(5) both;
+}
+
+.stand .shelf { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: calc(var(--p) * 3) 0; margin: 0; }
+.stand .ware { grid-template-columns: 100%; padding: 0; background: none; box-shadow: none; }
+.stand canvas { width: calc(var(--p) * 15); max-width: calc(100% - 4px); height: auto; }
+.stand .ware__price { justify-self: center; margin-top: calc(var(--p) * 3); padding: 0 2px 1px; font-size: calc(var(--p) * 56 / 9); line-height: 1.15; white-space: nowrap; } /* 56/9: piksel slova je trećina --p, pa su cene oštre */
+.stand .ware:hover canvas { translate: 0 calc(var(--p) * -1); }
+.stand [aria-pressed='true'] canvas { background: var(--ink); box-shadow: 0 0 0 var(--p) var(--yellow), 0 0 0 calc(var(--p) * 2) var(--ink); }
+.stand .ware:focus-visible { outline: 0; }
+.stand .ware:focus-visible canvas { outline: var(--p) solid #fff6dc; outline-offset: calc(var(--p) * 2); }
 
 /* --- Prozori --- */
 
@@ -711,6 +741,14 @@ button { cursor: pointer; }
 
 @media (min-height: 880px) and (min-width: 1400px) {
   :root { --u: 4px; }
+}
+
+/* --- Uži prozor: pored table ima manje mesta, pa su kockice farbe sitnije --- */
+
+@media (min-aspect-ratio: 5/4) and (max-width: 1150px) {
+  .stand { --p: 2px; }
+  .stand .ware__price { padding-inline: 1px; font-size: 0.875rem; }
+  .stand .ware__price::before { display: none; }
 }
 
 /* --- Telefon položen na stranu --- */
@@ -798,8 +836,11 @@ button { cursor: pointer; }
   .answer__text { display: grid; }
   .table { columns: auto; }
 
-  /* u garaži je obrnuto: auto je gore, a police ispod njega, do dna ekrana */
-  .garage { top: var(--floor, 40%); max-height: calc(100% - var(--floor, 40%) - 0.875rem); padding: 1rem 0 1.25rem; }
+  /* u garaži je obrnuto: auto je gore, a ispod njega postolje i police, do dna ekrana */
+  .workshop { position: absolute; inset: var(--floor) var(--side) 0.875rem; display: flex; flex-direction: column; align-items: center; }
+  .workshop > * { position: static; max-width: none; max-height: none; translate: none; }
+  .stand { order: -1; flex: none; margin-bottom: 1.25rem; background-position: 50% 0, 0 0; }
+  .garage { padding: 1rem 0 1.25rem; }
   .garage > * { padding-inline: 1.25rem; }
   .garage__head h2 { font-size: 2.5rem; }
   .way--garage { right: max(0.625rem, 50% - 17rem); left: auto; max-width: 8rem; padding-bottom: 1.5rem; }
@@ -841,6 +882,8 @@ button { cursor: pointer; }
   .shelf__name { margin: 0.375rem 0; }
   .shelf { grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
   .shelf--car { grid-template-columns: repeat(2, 1fr); }
+  .stand { width: 100%; padding-inline: 0.375rem; }
+  .stand .ware__price { font-size: 1.0625rem; }
   .garage__foot p { display: grid; } /* šala uvek ide u svoj red, pa visina ne skače */
   .garage .question__buttons { grid-template-columns: auto 1fr; gap: 0.75rem; }
   .garage .button { padding-inline: 0.75rem; font-size: clamp(1.25rem, 5.6vw, 1.75rem); }
@@ -850,7 +893,13 @@ button { cursor: pointer; }
   .way:not(.way--daily) .way__note, .garage__rule { display: none; }
 }
 
+@media (max-aspect-ratio: 5/4) and (max-width: 374px) {
+  .stand { --p: 2px; }
+  .stand .ware__price { font-size: 1rem; }
+}
+
 @media (max-width: 359px) {
+  .stand .ware__price::before { display: none; }
   .shelf--car { gap: 0.25rem; }
   .garage__money { font-size: 1.5rem; }
   .link { padding: 0.375rem 0.625rem; font-size: 1.375rem; }

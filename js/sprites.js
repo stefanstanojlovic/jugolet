@@ -394,22 +394,18 @@ const Sprites = (() => {
     if (shape === 'bubble') fill(x - Math.floor(r / 2), y - Math.floor(r / 2), 1, 1, '#ffffff');
   }
 
-  function carIcon({ tones }) {
-    const [shell, door, front] = Array.isArray(tones[0]) ? tones : [tones, tones, tones];
-    const s = surface(17, 18);
-    const paint = (y, x0, x1, shade) => {
-      for (let x = x0; x <= x1; x++) s.dot(x, y, (y < 9 || x < 6 ? shell : x < 11 ? door : front)[shade]);
-    };
-    paint(5, 4, 10, 0);
-    paint(6, 3, 11, 1);
-    paint(7, 2, 12, 1);
-    s.row(6, 5, 6, TRIM.glass).row(6, 8, 10, TRIM.glass).row(7, 4, 6, TRIM.glassDark).row(7, 8, 11, TRIM.glassDark);
-    paint(8, 1, 13, 0);
-    paint(9, 1, 15, 1);
-    paint(10, 1, 15, 2);
-    paint(11, 1, 15, 2);
-    s.dot(1, 9, TRIM.tail).rect(14, 9, 2, 2, TRIM.lampOff);
-    for (const x of [4, 12]) s.disc(x, 11, 2.3, TRIM.black).dot(x, 11, TRIM.steel);
+  // Kockica farbe. Boja sa tri spiska nijansi se vidi kao tri pruge.
+  function paintCube({ tones }) {
+    const parts = Array.isArray(tones[0]) ? tones : [tones];
+    const s = surface(15, 15);
+    for (let y = 1; y < 14; y++) {
+      for (let x = 1; x < 14; x++) {
+        const list = parts[Math.floor(((x - 1) * parts.length) / 13)];
+        const shade = y > 11 || x === 13 ? DARK : y === 1 || x === 1 ? LIGHT : BODY;
+        s.dot(x, y, list[GLOSS] && [13, 15, 16].includes(x + y) ? list[GLOSS] : list[shade]);
+      }
+    }
+    s.rect(3, 3, 3, 1, '#ffffff').rect(3, 4, 1, 2, '#ffffff');
     return s.outline(TRIM.line).done();
   }
 
@@ -435,11 +431,11 @@ const Sprites = (() => {
     return s.outline(TRIM.line).done();
   }
 
-  // Sličica robe na polici. Modeli su u boji koja je sada na autu, pa se vidi kakav
+  // Sličica robe u garaži. Modeli su u boji koja je sada na autu, pa se vidi kakav
   // će auto biti kad se izabere.
   function icon(shelf, item, look) {
     if (shelf === 'car') return carPicture(cars[item.id], look.paint.tones);
-    if (shelf === 'paint') return carIcon(item);
+    if (shelf === 'paint') return paintCube(item);
     if (shelf === 'smoke') return smokeIcon(item);
     return balloon(item.shape === 'star' || item.pattern === 'smile' ? '#ffd23f' : '#ff4f46', 5, item).canvas;
   }

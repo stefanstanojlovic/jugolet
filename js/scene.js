@@ -213,9 +213,9 @@ const Scene = (() => {
 
   // Gde su točkovi, mereno od vrha. Na telefonu su table iznad auta, pa na
   // početnoj stoji uz samo dno, da mu putokazi ne pokriju balone. U garaži je
-  // obrnuto: police su dole, a auto iznad njih.
+  // obrnuto: auto je gore, a ispod njega su postolje sa bojama i police.
   function wheelsAt(name) {
-    if (name === 'garage' && !isWide()) return Math.round(clamp(H * 0.37, 92, 190));
+    if (name === 'garage' && !isWide()) return Math.round(clamp(H * 0.31, 92, 190));
     if (name === 'home') return H - Math.round(isWide() ? H * 0.13 : clamp(22 + (H - 320) / 3, 20, H * 0.13));
     return Math.round(H * (isWide() ? 0.72 : name === 'play' ? 0.78 : 0.9));
   }

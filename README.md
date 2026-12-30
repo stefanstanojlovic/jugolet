@@ -62,7 +62,7 @@ Dnevni let ide redom kroz spisak, pa nova pitanja mogu da promene i današnji le
 
 ## Dodavanje robe u garažu
 
-Sve police su u `js/garage.js`, a oblik zapisa je opisan na vrhu tog fajla. Nova boja, balon ili dim je jedan red sa imenom, cenom i bojama.
+Sve police su u `js/garage.js`, a oblik zapisa je opisan na vrhu tog fajla. Nova boja, balon ili dim je jedan red sa imenom, cenom i bojama. Boje nemaju policu u tabli, nego su kockice na postolju ispod auta, po sedam u redu.
 
 - **Nov oblik ili šara balona** se crta u `SHAPES` ili `PATTERNS` u `js/sprites.js`.
 - **Nov model auta** je red na prvoj polici i crtež pod istim `id` u `cars` u `js/sprites.js`: mere, felna i karoserija. Boje, police, let i tekstovi ga onda sami preuzmu.

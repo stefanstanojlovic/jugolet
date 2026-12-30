@@ -8,6 +8,7 @@ const shelf = (id) => Garage.SHELVES.find((one) => one.id === id);
 const ware = (id) => Garage.SHELVES.flatMap((one) => one.items).find((item) => item.id === id);
 const drawing = (canvas) => Buffer.from(canvas.pixels).toString('base64');
 const allDifferent = (list) => new Set(list).size === list.length;
+const colors = ({ pixels }) => new Set(Buffer.from(pixels).toString('hex').match(/.{8}/g).map((pixel) => `#${pixel.slice(0, 6)}`));
 
 test('na svakoj polici je tačno jedan besplatan komad i stoji prvi, a cene rastu', () => {
   for (const { id, items } of Garage.SHELVES) {
@@ -27,6 +28,14 @@ test('svaki komad ima svoj crtež, različit od ostalih na polici', () => {
   const look = Garage.look(fresh());
   for (const { id, items } of Garage.SHELVES) assert.ok(allDifferent(items.map((item) => drawing(Sprites.icon(id, item, look)))), id);
   assert.ok(allDifferent(shelf('balloons').items.map((item) => drawing(Sprites.balloon('#3fb4ff', 7, item).canvas))));
+});
+
+test('kockica farbe pokazuje svaku boju koju auto dobije', () => {
+  for (const item of shelf('paint').items) {
+    const cube = colors(Sprites.icon('paint', item));
+    for (const [, body] of Array.isArray(item.tones[0]) ? item.tones : [item.tones]) assert.ok(cube.has(body), `${item.id}: ${body}`);
+    if (item.tones[4]) assert.ok(cube.has(item.tones[4]), `${item.id}: sjaj`);
+  }
 });
 
 test('svaki model je nacrtan, stoji na točkovima i može da se ofarba u svaku boju', () => {

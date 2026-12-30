@@ -96,10 +96,11 @@
   }
 
   // Ono što CSS ne može sam da izmeri: dokle je trava, a dokle auto u letu i u
-  // garaži. Stubovi putokaza se spuštaju do trave, a table staju tačno ispod auta.
+  // garaži, i koliki je piksel scene. Stubovi putokaza se spuštaju do trave, tabla sa
+  // odgovorom staje ispod auta, a postolje u garaži tačno pod točkove.
   function measure() {
     const grass = Scene.wheelsAt('home') - 3 * Scene.scale;
-    const sizes = { grass, pole: Math.max(0, grass - $('ways').getBoundingClientRect().top), car: Scene.wheelsAt('play') + 14, floor: Scene.wheelsAt('garage') + 14 };
+    const sizes = { grass, pole: Math.max(0, grass - $('ways').getBoundingClientRect().top), car: Scene.wheelsAt('play') + 14, floor: Scene.wheelsAt('garage'), pixel: Scene.scale };
     for (const [name, size] of Object.entries(sizes)) app.style.setProperty(`--${name}`, `${size}px`);
   }
 
@@ -434,7 +435,7 @@
 
   // --- Garaža ----------------------------------------------------------------------------
 
-  const wares = []; // { shelf, item, button, price } za sve na policama
+  const wares = []; // { shelf, item, button, price } za sve na policama i na postolju
   let tried = null; // komad koji se gleda na autu
   let enteredFrom = 'home';
 
@@ -454,7 +455,8 @@
         place.append(button);
         list.append(place);
       }
-      $('shelves').append(make('h3', 'shelf__name', shelf.name), list);
+      if (shelf.id === 'paint') $('stand').append(list); // boje su kockice na postolju ispod auta
+      else $('shelves').append(make('h3', 'shelf__name', shelf.name), list);
     }
   }
 
@@ -469,7 +471,7 @@
       button.firstChild.replaceWith(Sprites.icon(shelf.id, item, look));
       price.textContent = !own ? Rules.withDots(item.price) : !used ? 'tvoje' : shelf.id === 'car' ? 'voziš' : 'na autu';
       button.setAttribute('aria-label', `${item.name}, ${own ? price.textContent : coins(item.price)}`);
-      button.setAttribute('aria-pressed', item === tried.item);
+      button.setAttribute('aria-pressed', item === (shelf.id === 'paint' ? look.paint : tried.item));
       button.classList.toggle('is-locked', !own);
       button.classList.toggle('is-used', used);
     }

@@ -69,20 +69,23 @@
       </button>
     </section>
 
-    <section class="slip garage" id="garage" aria-labelledby="garage-title" hidden>
-      <div class="garage__head">
-        <h2 id="garage-title">Garaža</h2>
-        <p class="garage__money" id="garage-money"></p>
-        <p class="garage__rule">10 poena = 1 coin</p>
-      </div>
-      <div class="garage__shelves" id="shelves"></div>
-      <div class="garage__foot">
-        <p role="status"><strong class="garage__name" id="ware-name"></strong> <span id="ware-note"></span></p>
-        <div class="question__buttons">
-          <button class="button button--quiet" id="garage-close" type="button">Nazad</button>
-          <button class="button button--go" id="buy" type="button"></button>
+    <section class="workshop" id="garage" aria-labelledby="garage-title" hidden>
+      <div class="slip garage">
+        <div class="garage__head">
+          <h2 id="garage-title">Garaža</h2>
+          <p class="garage__money" id="garage-money"></p>
+          <p class="garage__rule">10 poena = 1 coin</p>
+        </div>
+        <div class="garage__shelves" id="shelves"></div>
+        <div class="garage__foot">
+          <p role="status"><strong class="garage__name" id="ware-name"></strong> <span id="ware-note"></span></p>
+          <div class="question__buttons">
+            <button class="button button--quiet" id="garage-close" type="button">Nazad</button>
+            <button class="button button--go" id="buy" type="button"></button>
+          </div>
         </div>
       </div>
+      <div class="stand" id="stand" role="group" aria-label="Boja auta"></div>
     </section>
 
     <form class="board question" id="question" novalidate hidden>
