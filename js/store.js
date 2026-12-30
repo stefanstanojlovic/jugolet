@@ -10,7 +10,7 @@ const Store = (() => {
     streak: { days: 0, last: 0 }, // poslednji završen dnevni let, po broju
     recent: [],
     sound: true,
-    money: 0, // dinari
+    coins: 0,
     owned: [], // id svega što je kupljeno u garaži
     using: {}, // šta je na autu, po polici
   });
@@ -36,12 +36,14 @@ const Store = (() => {
     if (Array.isArray(recent)) data.recent = recent.filter((id) => typeof id === 'string').slice(-RECENT);
     if (typeof sound === 'boolean') data.sound = sound;
 
-    const { money, owned, using } = saved;
+    const { coins, money, owned, using } = saved;
     if (Array.isArray(owned)) data.owned = [...new Set(owned.filter((id) => typeof id === 'string'))];
     for (const { id } of Garage.SHELVES) if (typeof using?.[id] === 'string') data.using[id] = using[id];
-    if (Number.isFinite(money)) data.money = Math.max(0, Math.floor(money));
-    // ko je igrao pre nego što je garaža otvorena, dobija dinare za svoje rekorde
-    else for (const points of Object.values(data.best)) Garage.earn(data, Rules.altitudeFor(points));
+    if (Number.isFinite(coins)) data.coins = Math.max(0, Math.floor(coins));
+    // prvog dana se plaćalo dinarima, pa se stara ušteđevina menja: 100 dinara za jedan coin
+    else if (Number.isFinite(money)) data.coins = Math.max(0, Math.floor(money / 100));
+    // ko je igrao pre nego što je garaža otvorena, dobija coins za svoje rekorde
+    else for (const points of Object.values(data.best)) Garage.earn(data, points);
     return data;
   }
 

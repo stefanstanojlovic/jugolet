@@ -26,7 +26,7 @@ Savršen let je 700 poena, odnosno 14 km.
 - **Klasični let** se igra koliko god puta hoćeš.
 - **Beskrajni let** traje dok ne puknu tri balona ili dok jugić ne stigne do Meseca. Odgovor kojeg nema na spisku se tu ne prima.
 
-Svaki metar leta je jedan dinar, najviše 20.000 po letu. Dinarima se u **garaži** otključavaju modeli auta, boje, baloni i dim iz auspuha. Početni auto je jugo, a prvi skin je Golf 1. Dinari postoje samo u igri i ne kupuju se pravim novcem.
+Svakih 10 poena je jedan coin. Za coins se u **garaži** otključavaju modeli auta, boje, baloni i dim iz auspuha. Početni auto je jugo, a prvi skin je Golf 1. Coins postoje samo u igri i ne kupuju se pravim novcem.
 
 Table sa odgovorima su procena autora, a ne rezultat ankete. Tako piše i u igri.
 
@@ -68,6 +68,8 @@ Sve police su u `js/garage.js`, a oblik zapisa je opisan na vrhu tog fajla. Nova
 - **Nov model auta** je red na prvoj polici i crtež pod istim `id` u `cars` u `js/sprites.js`: mere, felna i karoserija. Boje, police, let i tekstovi ga onda sami preuzmu.
 
 `id` se posle objave ne menja, jer se po njemu pamti šta je igrač kupio.
+
+Prosečan let donosi oko 34 coins, a savršen 70. Od toga se polazi za cene: sitnice su 80 do 100 (oko tri leta), prvi auto 250 (oko osam), a najskuplja boja 500 (oko petnaest). Prosek je izračunat na tablama iz igre, a ne izmeren na igračima. Test ne prolazi ako je nešto jeftinije od savršenog leta ili skuplje od petnaest prosečnih.
 
 ## Gde je šta
 

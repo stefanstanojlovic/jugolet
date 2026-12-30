@@ -37,7 +37,7 @@
 
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
-  const dinars = (n) => `${Rules.withDots(n)} din`;
+  const coins = (n) => `${Rules.withDots(n)} ${n === 1 ? 'coin' : 'coins'}`;
   const withCar = (text) => Garage.withCar(data, text);
   const points = (n) => `${n} ${Rules.plural(n, 'poen', 'poena', 'poena')}`;
   const today = () => Rules.dailyNumber(Rules.belgradeNow().day);
@@ -90,7 +90,7 @@
       const best = data.best[mode];
       $(`${mode}-far`).textContent = best ? Rules.formatAltitude(Rules.altitudeFor(best)) : '';
     }
-    $('garage-sum').textContent = data.money ? dinars(data.money) : 'Doteraj auto';
+    $('garage-sum').textContent = data.coins ? coins(data.coins) : 'Doteraj auto';
     const days = Store.streakOn(data, number);
     $('streak').textContent = `Niz: ${days} ${Rules.plural(days, 'dan', 'dana', 'dana')}`;
   }
@@ -271,8 +271,8 @@
     const { category } = Session.current(session);
     stopClock();
     const outcome = Session.answer(session, accepted);
-    // dinari i dnevni let se pamte odmah, pa se ne gube ni ako se stranica zatvori pre rezultata
-    if (outcome.over) session.earned = Garage.earn(data, outcome.to);
+    // coins i dnevni let se pamte odmah, pa se ne gube ni ako se stranica zatvori pre rezultata
+    if (outcome.over) session.earned = Garage.earn(data, session.points);
     if (session.mode === 'daily') Store.saveDaily(data, session.number, session.answers, outcome.over);
     if (outcome.over || session.mode === 'daily') Store.save(data);
 
@@ -396,8 +396,8 @@
       ? `${place}, ${answers.length} ${Rules.plural(answers.length, 'pitanje', 'pitanja', 'pitanja')}`
       : `${place}, ${session.points} od 700 poena`;
     $('result-record').hidden = !record;
-    $('result-pay').hidden = !session.earned; // kad se gotov dnevni let ponovo otvori, dinari su već u garaži
-    $('result-pay').textContent = `+${dinars(session.earned ?? 0)}`;
+    $('result-pay').hidden = !session.earned; // kad se gotov dnevni let ponovo otvori, coins su već u garaži
+    $('result-pay').textContent = `+${coins(session.earned ?? 0)}`;
     $('again').textContent = mode === 'daily' ? 'Klasični let' : 'Još jedan let';
     $('share-status').textContent = '';
     $('answers').replaceChildren(...known.map(answerRow));
@@ -405,7 +405,7 @@
     $('result').scrollTop = 0;
     if (mode === 'daily' && !Scene.moving) Scene.jumpTo(meters);
     $('again').focus({ preventScroll: true });
-    $('live').textContent = withCar(`Kraj leta. {Auto} je stigao do ${Rules.formatAltitude(meters)}.${session.earned ? ` Zarada je ${dinars(session.earned)}.` : ''}`);
+    $('live').textContent = withCar(`Kraj leta. {Auto} je stigao do ${Rules.formatAltitude(meters)}.${session.earned ? ` Zarada je ${coins(session.earned)}.` : ''}`);
   }
 
   async function share() {
@@ -468,19 +468,19 @@
       const used = item === Garage.inUse(data, shelf);
       button.firstChild.replaceWith(Sprites.icon(shelf.id, item, look));
       price.textContent = !own ? Rules.withDots(item.price) : !used ? 'tvoje' : shelf.id === 'car' ? 'voziš' : 'na autu';
-      button.setAttribute('aria-label', `${item.name}, ${own ? price.textContent : `${item.price} ${Rules.plural(item.price, 'dinar', 'dinara', 'dinara')}`}`);
+      button.setAttribute('aria-label', `${item.name}, ${own ? price.textContent : coins(item.price)}`);
       button.setAttribute('aria-pressed', item === tried.item);
       button.classList.toggle('is-locked', !own);
       button.classList.toggle('is-used', used);
     }
     const { item } = tried;
-    const missing = item.price - data.money;
-    $('garage-money').textContent = dinars(data.money);
+    const missing = item.price - data.coins;
+    $('garage-money').textContent = coins(data.coins);
     $('ware-name').textContent = item.name;
     $('ware-note').textContent = item.note;
     $('buy').hidden = Garage.owns(data, item);
     $('buy').disabled = missing > 0;
-    $('buy').textContent = missing > 0 ? `Fali još ${dinars(missing)}` : `Kupi za ${dinars(item.price)}`;
+    $('buy').textContent = missing > 0 ? `Fali još ${coins(missing)}` : `Kupi za ${coins(item.price)}`;
   }
 
   // Klik na robu: svoje odmah ide na auto, a tuđe se samo isproba.
@@ -501,7 +501,7 @@
     Sound.play('buy');
     drawGarage();
     tried.button.focus({ preventScroll: true }); // dugme za kupovinu je upravo nestalo
-    $('live').textContent = `Kupljeno: ${tried.item.name}. Imaš još ${dinars(data.money)}.`;
+    $('live').textContent = `Kupljeno: ${tried.item.name}. Imaš još ${coins(data.coins)}.`;
   }
 
   function openGarage() {

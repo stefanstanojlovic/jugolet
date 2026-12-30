@@ -42,18 +42,18 @@ test('svaki model je nacrtan, stoji na točkovima i može da se ofarba u svaku b
 });
 
 test('početni auto je jugo, a prvi skin je Golf 1', () => {
-  const data = { ...fresh(), money: ware('golf1').price };
+  const data = { ...fresh(), coins: ware('golf1').price };
   assert.equal(Garage.look(data).car.id, 'jugo');
   assert.equal(shelf('car').items[1].id, 'golf1');
   assert.equal(Garage.buy(data, shelf('car'), ware('golf1')), true);
   assert.equal(Garage.look(data).car.id, 'golf1');
-  assert.equal(data.money, 0);
+  assert.equal(data.coins, 0);
   Garage.use(data, shelf('car'), ware('jugo'));
   assert.equal(Garage.look(data).car.id, 'jugo', 'na jugića se uvek može nazad');
 });
 
 test('tekstovi pominju auto koji se vozi', () => {
-  const data = { ...fresh(), money: ware('golf1').price };
+  const data = { ...fresh(), coins: ware('golf1').price };
   assert.equal(Garage.withCar(data, 'Ovde {auto} obično prokuva.'), 'Ovde jugić obično prokuva.');
   assert.equal(Garage.withCar(data, '{Auto} je zakašljao i stao.'), 'Jugić je zakašljao i stao.');
   Garage.buy(data, shelf('car'), ware('golf1'));
@@ -62,35 +62,45 @@ test('tekstovi pominju auto koji se vozi', () => {
   for (const { id, nick } of shelf('car').items) assert.match(nick, /^\p{Ll}/u, id);
 });
 
-test('svaki metar je dinar, ali jedan let donosi najviše 20.000', () => {
+test('svakih 10 poena je jedan coin', () => {
   const data = fresh();
-  assert.equal(Garage.earn(data, 8800), 8800);
   assert.equal(Garage.earn(data, 0), 0);
-  assert.equal(Garage.earn(data, Rules.altitudeFor(700)), 14000);
-  assert.equal(Garage.earn(data, Rules.altitudeFor(9999)), 20000);
-  assert.equal(data.money, 42800);
+  assert.equal(Garage.earn(data, 9), 0);
+  assert.equal(Garage.earn(data, 448), 44);
+  assert.equal(Garage.earn(data, 700), 70);
+  assert.equal(data.coins, 114);
+});
+
+test('cene: ništa se ne kupi posle jednog leta, a ni najskuplje ne traži previše', () => {
+  const flight = Garage.earn(fresh(), 340); // toliko poena ima prosečan let
+  const paid = Garage.SHELVES.flatMap(({ items }) => items.filter((item) => item.price));
+  for (const { name, price } of paid) {
+    assert.ok(price > Garage.earn(fresh(), 700), `${name}: dovoljan je jedan savršen let`);
+    assert.ok(price / flight <= 15, `${name}: traži više od 15 prosečnih letova`);
+    assert.equal(price % 10, 0, `${name}: cena nije okrugla`);
+  }
 });
 
 test('kupovina skida cenu jednom i odmah stavlja robu na auto', () => {
-  const data = { ...fresh(), money: 7000 };
+  const data = { ...fresh(), coins: 230 };
   assert.equal(Garage.buy(data, shelf('paint'), ware('zelena')), true);
-  assert.equal(data.money, 1000);
+  assert.equal(data.coins, 130);
   assert.equal(Garage.look(data).paint.id, 'zelena');
   assert.equal(Garage.buy(data, shelf('paint'), ware('zelena')), false, 'već kupljeno');
-  assert.equal(data.money, 1000);
+  assert.equal(data.coins, 130);
 });
 
-test('bez dovoljno dinara nema kupovine', () => {
-  const data = { ...fresh(), money: 3999 };
+test('bez dovoljno coins nema kupovine', () => {
+  const data = { ...fresh(), coins: ware('bela').price - 1 };
   assert.equal(Garage.buy(data, shelf('paint'), ware('bela')), false);
-  assert.equal(data.money, 3999);
+  assert.equal(data.coins, ware('bela').price - 1);
   assert.deepEqual(plain(data.owned), []);
   Garage.use(data, shelf('paint'), ware('bela'));
   assert.equal(Garage.look(data).paint.id, 'crvena', 'nekupljeno ne može na auto');
 });
 
 test('na auto se vraća i ono što je besplatno', () => {
-  const data = { ...fresh(), money: 5000 };
+  const data = { ...fresh(), coins: ware('srca').price };
   Garage.buy(data, shelf('balloons'), ware('srca'));
   Garage.use(data, shelf('balloons'), ware('obicni'));
   assert.equal(Garage.look(data).balloons.id, 'obicni');
@@ -98,27 +108,36 @@ test('na auto se vraća i ono što je besplatno', () => {
 });
 
 test('garaža preživi čuvanje i čitanje', () => {
-  const data = { ...fresh(), money: 30000 };
+  const data = { ...fresh(), coins: 1000 };
   Garage.buy(data, shelf('smoke'), ware('duga'));
   const back = Store.read(JSON.stringify(data));
-  assert.equal(back.money, 15000);
+  assert.equal(back.coins, 1000 - ware('duga').price);
   assert.deepEqual(plain(back.owned), ['duga']);
   assert.equal(Garage.look(back).smoke.id, 'duga');
 });
 
 test('pokvaren zapis garaže ne obara igru', () => {
-  for (const broken of [{ money: -5, owned: 'sve', using: 7 }, { money: 1.5, owned: [null, 3, 'bela', 'bela'], using: { paint: 'nema je', smoke: 5 } }]) {
+  for (const broken of [{ coins: -5, owned: 'sve', using: 7 }, { coins: 'mnogo', money: -300 }, { coins: 1.5, owned: [null, 3, 'bela', 'bela'], using: { paint: 'nema je', smoke: 5 } }]) {
     const data = Store.read(JSON.stringify(broken));
-    assert.ok(Number.isInteger(data.money) && data.money >= 0);
+    assert.ok(Number.isInteger(data.coins) && data.coins >= 0);
     assert.ok(data.owned.length <= 1);
     assert.deepEqual(plain(Object.values(Garage.look(data)).map((item) => item.id)), ['jugo', 'crvena', 'obicni', 'obican']);
   }
 });
 
-test('ko je igrao pre garaže, dobija dinare za svoje rekorde, ali samo jednom', () => {
+test('stari dinari postaju coins, a kupljeno ostaje kupljeno', () => {
+  const data = Store.read(JSON.stringify({ best: { daily: 0, classic: 700, endless: 0 }, money: 21050, owned: ['plava'], using: { paint: 'plava' } }));
+  assert.equal(data.coins, 210);
+  assert.equal(Garage.look(data).paint.id, 'plava');
+  const again = Store.read(JSON.stringify(data));
+  assert.equal(again.coins, 210, 'menja se samo jednom');
+  assert.ok(!('money' in again));
+});
+
+test('ko je igrao pre garaže, dobija coins za svoje rekorde, ali samo jednom', () => {
   const old = JSON.stringify({ best: { daily: 400, classic: 700, endless: 2500 }, recent: [], sound: true });
   const data = Store.read(old);
-  assert.equal(data.money, 5000 + 14000 + 20000);
-  data.money = 0; // sve je potrošio
-  assert.equal(Store.read(JSON.stringify(data)).money, 0);
+  assert.equal(data.coins, 40 + 70 + 250);
+  data.coins = 0; // sve je potrošio
+  assert.equal(Store.read(JSON.stringify(data)).coins, 0);
 });
