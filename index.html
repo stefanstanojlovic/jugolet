@@ -64,6 +64,7 @@
             <span class="way__note">3 balona, pravac Mesec</span>
           </span>
         </button>
+        <button class="level level--home" id="home-level" type="button" title="Statistika"></button>
       </div>
       <button class="way way--garage" id="garage-open" type="button">
         <span class="way__plate">
@@ -111,6 +112,7 @@
         <h2 id="stats-title">Statistika</h2>
         <button class="button button--go" id="stats-close" type="button">Nazad</button>
       </header>
+      <div class="level" id="stats-level"></div>
       <dl class="stats__numbers" id="stats-numbers"></dl>
       <p class="stats__empty" id="stats-empty">Još nema završenih letova. Odleti jedan, pa se vrati po brojke.</p>
       <div id="stats-more">
@@ -168,6 +170,7 @@
         <button class="button button--quiet" id="menu" type="button">Meni</button>
       </div>
       <p class="slip__copy" id="share-status" role="status"></p>
+      <div class="level" id="result-level"></div>
       <ul class="medals medals--new" id="result-badges" hidden></ul>
       <h3 class="slip__label">Tvoji odgovori</h3>
       <ol class="slip__list" id="answers"></ol>
@@ -192,6 +195,7 @@
     <p><strong>Klasični let</strong> igraš koliko god puta hoćeš, iz kategorija koje izabereš.</p>
     <p><strong>Beskrajni let</strong> počinje sa tri balona. Kad preskočiš ili zakasniš, jedan pukne, a odgovor od 100 poena ga vraća.</p>
     <p><strong>U garaži</strong> za coins otključavaš druge automobile, boje, balone i dim. Svakih 10 poena je jedan coin, a 7 dnevnih letova dan za danom donosi još 20.</p>
+    <p><strong>Nivo vozača</strong> raste od svih osvojenih poena, a svaki nov nivo donosi 10 coins.</p>
     <p>Piši latinicom, ćirilicom ili bez kvačica, sve se priznaje. Table sa odgovorima su procena autora igre, a ne prava anketa.</p>
   </div>
   <form method="dialog"><button class="button button--go">Jasno</button></form>
@@ -225,6 +229,7 @@
 <script src="js/session.js"></script>
 <script src="js/garage.js"></script>
 <script src="js/stats.js"></script>
+<script src="js/levels.js"></script>
 <script src="js/badges.js"></script>
 <script src="js/store.js"></script>
 <script src="js/sound.js"></script>

@@ -43,7 +43,7 @@
   const daysText = (n) => `${n} ${Rules.plural(n, 'dan', 'dana', 'dana')}`;
   const coins = (n) => `${Rules.withDots(n)} ${n === 1 ? 'coin' : 'coins'}`;
   const withCar = (text) => Garage.withCar(data, text);
-  const points = (n) => `${n} ${Rules.plural(n, 'poen', 'poena', 'poena')}`;
+  const points = (n) => `${Rules.withDots(n)} ${Rules.plural(n, 'poen', 'poena', 'poena')}`;
   const today = () => Rules.dailyNumber(Rules.belgradeNow().day);
 
   function make(tag, className, text) {
@@ -66,6 +66,19 @@
     words.append(make('strong', '', name), make('span', '', withCar(text)));
     item.append(Sprites.badge(id), words);
     return item;
+  }
+
+  // Nivo, titula i traka do sledećeg nivoa. Sa `before` se traka puni od stanja pre leta.
+  function drawLevel(box, total, { before = total, note } = {}) {
+    const now = Levels.at(total);
+    const past = Levels.at(before);
+    const bar = make('span', 'level__bar');
+    const fill = make('span', 'level__fill');
+    bar.append(fill);
+    fill.style.setProperty('--part', past.level < now.level ? 0 : past.part);
+    box.replaceChildren(make('strong', 'level__name', `Nivo ${now.level}: ${now.title}`), bar, make('span', 'level__note', note ?? `Još ${points(now.left)} do nivoa ${now.level + 1}`));
+    void fill.offsetWidth; // da pregledač zapamti početak, pa da se traka puni pred igračem
+    fill.style.setProperty('--part', now.part);
   }
 
   // --- Koji deo stranice se vidi ------------------------------------------------
@@ -104,6 +117,11 @@
       $(`${mode}-far`).textContent = best ? Rules.formatAltitude(Rules.altitudeFor(best)) : '';
     }
     $('garage-sum').textContent = data.coins ? coins(data.coins) : 'Doteraj auto';
+    const all = Stats.total(data.stats);
+    if ($('home-level').dataset.total !== String(all)) {
+      $('home-level').dataset.total = all;
+      drawLevel($('home-level'), all);
+    }
     const days = Store.streakOn(data, number);
     $('streak').replaceChildren(`Niz: ${daysText(days)}`, make('span', 'streak__next', `, još ${Garage.untilReward(days)} do nagrade`));
   }
@@ -348,7 +366,9 @@
     // coins i dnevni let se pamte odmah, pa se ne gube ni ako se stranica zatvori pre rezultata
     if (outcome.over) {
       session.earned = Garage.earn(data, session.points);
+      const before = Stats.total(data.stats);
       Stats.add(data.stats, session, (question) => questionById.get(question)?.category.id);
+      session.climb = { before, coins: Levels.earn(data, before, Stats.total(data.stats)) };
     }
     if (session.mode === 'daily') session.reward = Store.saveDaily(data, session.number, session.answers, outcome.over);
     if (outcome.over) session.badges = Badges.earn(data, session);
@@ -518,10 +538,22 @@
     reportStatus.textContent = '';
     $('answers').replaceChildren(...known.map(answerRow));
     show('result');
+    const level = drawResultLevel();
     $('result').scrollTop = 0;
     if (mode === 'daily' && !Scene.moving) Scene.jumpTo(meters);
     $('again').focus({ preventScroll: true });
-    $('live').textContent = withCar(`Kraj leta. {Auto} je stigao do ${Rules.formatAltitude(meters)}.${session.earned ? ` Zarada je ${coins(session.earned)}.` : ''}${session.reward ? ` Nagrada za niz je ${coins(session.reward)}.` : ''}${won.map(({ name }) => ` Novi bedž: ${name}.`).join('')}`);
+    $('live').textContent = withCar(`Kraj leta. {Auto} je stigao do ${Rules.formatAltitude(meters)}.${session.earned ? ` Zarada je ${coins(session.earned)}.` : ''}${session.reward ? ` Nagrada za niz je ${coins(session.reward)}.` : ''}${level}${won.map(({ name }) => ` Novi bedž: ${name}.`).join('')}`);
+  }
+
+  // Vraća rečenicu za čitač ekrana kad je dostignut nov nivo.
+  function drawResultLevel() {
+    const total = Stats.total(data.stats);
+    const { before = total, coins: prize = 0 } = session.climb ?? {}; // gotov dnevni let ponovo otvoren
+    const now = Levels.at(total);
+    const text = prize ? `Nov nivo! +${coins(prize)}. ${now.fresh ? withCar(now.note) : ''}`.trim() : undefined;
+    $('result-level').classList.toggle('is-new', prize > 0);
+    drawLevel($('result-level'), total, { before, note: text });
+    return prize ? ` Nov nivo ${now.level}: ${now.title}, +${coins(prize)}.` : '';
   }
 
   async function share() {
@@ -669,6 +701,7 @@
       fact('Prosečan let', average === null ? '–' : height(average), average === null ? '' : `${points(average)}, bez beskrajnih`),
       fact('Niz', daysText(streak), `najduži: ${stats.longest}, još ${Garage.untilReward(streak)} do nagrade`),
     );
+    drawLevel($('stats-level'), Stats.total(stats));
     $('stats-empty').hidden = flights > 0;
     $('stats-more').hidden = !flights;
 
@@ -754,6 +787,7 @@
   $('result-garage').addEventListener('click', openGarage);
   $('garage-close').addEventListener('click', closeGarage);
   $('stats-open').addEventListener('click', openStats);
+  $('home-level').addEventListener('click', openStats);
   $('stats-close').addEventListener('click', closeStats);
   $('buy').addEventListener('click', buy);
   $('quit').addEventListener('click', leave);

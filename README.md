@@ -73,6 +73,10 @@ Sve police su u `js/garage.js`, a oblik zapisa je opisan na vrhu tog fajla. Nova
 
 Prosečan let donosi oko 34 coins, a savršen 70. Od toga se polazi za cene: sitnice su 80 do 100 (oko tri leta), prvi auto 250 (oko osam), a najskuplja boja 500 (oko petnaest). Prosek je izračunat na tablama iz igre, a ne izmeren na igračima. Test ne prolazi ako je nešto jeftinije od savršenog leta ili skuplje od petnaest prosečnih.
 
+## Nivo vozača
+
+Nivo se računa iz svih osvojenih poena u statistici. Drugi nivo traži 300 poena, a svaki sledeći za 300 više od prethodnog, pa prosečan igrač stiže do 10. nivoa za oko 40 letova. Titule su u `TITLES` u `js/levels.js`.
+
 ## Dodavanje bedževa
 
 Bedž je jedan red u `js/badges.js` i crtež od 12 x 12 slova pod istim `id` u `BADGES` u `js/sprites.js`. Bedževi ne donose coins, da ne bi poremetili cene u garaži.
@@ -86,6 +90,7 @@ Bedž je jedan red u `js/badges.js` i crtež od 12 x 12 slova pod istim `id` u `
 | `js/rules.js` | poeni, visina, zone, izbor pitanja, tekst za deljenje |
 | `js/session.js` | tok jednog leta |
 | `js/stats.js` | statistika igrača: brojanje letova, odgovora i kategorija |
+| `js/levels.js` | nivo vozača: poeni po nivou, titule i nagrada |
 | `js/badges.js` | bedževi: uslovi, imena i poruke |
 | `js/garage.js` | roba u garaži, cene, zarada i kupovina |
 | `js/store.js` | rezultati, niz dana i kupljena roba, sačuvani u pregledaču |

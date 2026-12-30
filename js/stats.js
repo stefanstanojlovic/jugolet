@@ -40,6 +40,9 @@ const Stats = (() => {
     }
   }
 
+  // Svi poeni ikad osvojeni, i iz beskrajnih letova.
+  const total = (stats) => Object.entries(stats.tiers).reduce((sum, [points, count]) => sum + points * count, 0);
+
   function summary(stats) {
     const { daily, classic, endless } = stats.flights;
     const ranked = Object.entries(stats.categories)
@@ -55,5 +58,5 @@ const Stats = (() => {
     };
   }
 
-  return { fresh, read, add, summary };
+  return { fresh, read, add, total, summary };
 })();
