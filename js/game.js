@@ -113,6 +113,7 @@
     $('streak').hidden = view !== 'home' || !Store.streakOn(data, today());
     Scene.setStage(playing ? 'play' : ['stats', 'pick', 'tasks'].includes(view) ? 'home' : view);
     Scene.setRuler(playing);
+    Sound.background(playing ? 'sky' : ['home', 'pick', 'tasks', 'stats'].includes(view) ? 'village' : null);
   }
 
   // Brz dupli Enter ne sme da preskoči presudu ili rezultat.
@@ -440,6 +441,7 @@
     $('zone-name').textContent = Rules.ZONES[now].name;
     $('zone-note').textContent = withCar(Rules.ZONES[now].note);
     $('zone').hidden = false;
+    Sound.play(now === Rules.ZONES.length - 1 ? 'moon' : 'zone');
   }
 
   function judge(outcome) {
@@ -486,7 +488,22 @@
     if (session.mode === 'classic') Store.saveRecent(data, session.answers.map((answer) => answer.id));
     Store.save(data);
     showResult(record);
-    if (record) Sound.play('record');
+    playResult([
+      record && ['record', 1],
+      session.earned && ['coins', 0.7],
+      session.climb?.coins && ['level', 1],
+      session.tasks?.coins && ['task', 0.8],
+      (session.ranks?.length || session.badges?.length) && ['medal', 1],
+    ]);
+  }
+
+  // Zvuci na kraju leta idu jedan za drugim: [ime, koliko sekundi čeka sledeći].
+  function playResult(sounds) {
+    let at = 0;
+    for (const [name, seconds] of sounds.filter(Boolean)) {
+      setTimeout(() => app.dataset.view === 'result' && Sound.play(name), at * 1000);
+      at += seconds;
+    }
   }
 
   function answerRow(answer) {
@@ -876,6 +893,9 @@
     Store.save(data);
     Sound.play('click');
   });
+
+  for (const event of ['click', 'keydown']) document.addEventListener(event, Sound.unlock, { once: true });
+  document.addEventListener('visibilitychange', Sound.refresh);
 
   // Klik, dodir, Enter ili razmak ubrzavaju let.
   document.addEventListener('pointerdown', (event) => {

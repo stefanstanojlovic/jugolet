@@ -105,6 +105,6 @@ Bedž je jedan red u `js/badges.js` i crtež od 12 x 12 slova pod istim `id` u `
 | `js/garage.js` | roba u garaži, cene, zarada i kupovina |
 | `js/store.js` | rezultati, niz dana i kupljena roba, sačuvani u pregledaču |
 | `js/sprites.js`, `js/world.js`, `js/scene.js` | crtanje auta, balona, pejzaža, garaže i leta |
-| `js/sound.js` | zvuk |
+| `js/sound.js` | zvuk napravljen kodom: efekti i tihe pozadine za selo i let |
 | `js/game.js` | spaja sve sa stranicom |
 | `css/style.css` | izgled, prvo za računar, pa za telefone na dnu fajla |
