@@ -1,0 +1,83 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { QUESTIONS, Rules } = require('../tools/load.js');
+
+const plain = (value) => JSON.parse(JSON.stringify(value));
+
+test('savršen let je 14 km, a visina uvek raste sa poenima', () => {
+  assert.equal(Rules.altitudeFor(0), 0);
+  assert.equal(Rules.altitudeFor(700), 14000);
+  for (let points = 4; points <= 3000; points += 4) {
+    assert.ok(Rules.altitudeFor(points) >= Rules.altitudeFor(points - 4), `${points} poena`);
+  }
+  assert.equal(Rules.altitudeFor(9999), 384400000);
+});
+
+test('zone idu redom i pokrivaju svaku visinu', () => {
+  assert.equal(Rules.ZONES[Rules.zoneIndexFor(0)].name, 'Seoski put');
+  assert.equal(Rules.ZONES[Rules.zoneIndexFor(8849)].name, 'Krov sveta');
+  assert.equal(Rules.ZONES[Rules.zoneIndexFor(14000)].name, 'Stratosfera');
+  const starts = plain(Rules.ZONES.map((zone) => zone.from));
+  assert.deepEqual(starts, [...starts].sort((a, b) => a - b));
+});
+
+test('ispis visine', () => {
+  assert.equal(Rules.formatAltitude(40), '40 m');
+  assert.equal(Rules.formatAltitude(9888), '9.888 m');
+  assert.equal(Rules.formatAltitude(14000), '14.000 m');
+  assert.equal(Rules.formatAltitude(384400000), '384.400 km');
+});
+
+test('oblici reči uz broj', () => {
+  assert.equal(Rules.plural(1, 'poen', 'poena', 'poena'), 'poen');
+  assert.equal(Rules.plural(3, 'dan', 'dana', 'dana'), 'dana');
+  assert.equal(Rules.plural(11, 'balon', 'balona', 'balona'), 'balona');
+  assert.equal(Rules.plural(21, 'poen', 'poena', 'poena'), 'poen');
+});
+
+test('dnevni let: isti za sve, po jedno pitanje iz svake kategorije', () => {
+  const set = Rules.dailySet(QUESTIONS, 1);
+  assert.equal(set.length, 7);
+  assert.equal(new Set(set.map((item) => item.category.id)).size, 7);
+  assert.deepEqual(set.map((i) => i.question.id), Rules.dailySet(QUESTIONS, 1).map((i) => i.question.id));
+});
+
+test('dnevni let: deset dana bez ponavljanja, a ni posle isti komplet', () => {
+  const ids = [];
+  const sets = new Set();
+  for (let day = 1; day <= 10; day++) ids.push(...Rules.dailySet(QUESTIONS, day).map((item) => item.question.id));
+  assert.equal(new Set(ids).size, 70);
+  for (let day = 1; day <= 70; day++) sets.add([...Rules.dailySet(QUESTIONS, day).map((item) => item.question.id)].sort().join());
+  assert.equal(sets.size, 70);
+});
+
+test('broj dnevnog leta prati datum u Beogradu', () => {
+  assert.equal(Rules.dailyNumber('2026-12-30'), 1);
+  assert.equal(Rules.dailyNumber('2027-01-01'), 3);
+  assert.equal(Rules.dailyNumber('2027-03-29'), 90); // preko letnjeg računanja vremena
+  // 23:30 po Griniču je već sutra u Beogradu
+  const late = Rules.belgradeNow(new Date('2026-12-30T23:30:00Z'));
+  assert.equal(late.day, '2026-12-31');
+  assert.equal(late.secondsToMidnight, 23.5 * 3600);
+});
+
+test('klasični let preskače nedavna pitanja', () => {
+  const recent = QUESTIONS.flatMap((category) => category.questions.slice(0, 9).map((q) => q.id));
+  const set = Rules.classicSet(QUESTIONS, recent);
+  assert.equal(set.length, 7);
+  assert.ok(set.every((item) => !recent.includes(item.question.id)));
+});
+
+test('beskrajni let prođe kroz sva pitanja bez ponavljanja', () => {
+  const queue = Rules.endlessQueue(QUESTIONS);
+  assert.equal(queue.length, 70);
+  assert.equal(new Set(queue.map((item) => item.question.id)).size, 70);
+  assert.equal(new Set(queue.slice(0, 7).map((item) => item.category.id)).size, 7);
+});
+
+test('tekst za deljenje ne otkriva odgovore', () => {
+  const answers = [100, 64, 32, 16, 8, 4, 0].map((points) => ({ points, label: 'tajna' }));
+  const text = Rules.shareText({ mode: 'daily', number: 3, points: 224, answers, link: 'jugolet.rs' });
+  assert.equal(text, 'Jugolet #3\n822 m, 224/700\nDolina\n🟩🟦🟨🟧🟥🟪⬜\njugolet.rs');
+  assert.ok(!text.includes('tajna'));
+});
