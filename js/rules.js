@@ -127,24 +127,28 @@ const Rules = (() => {
     return shuffle(set, randomFrom(number * 7919)).slice(0, PER_GAME);
   }
 
-  // Klasični let: sedam nasumičnih kategorija, a pitanja iz poslednjih partija se preskaču dok ima drugih.
+  // Klasični let: po jedno pitanje iz nasumičnih kategorija. Kad ih je izabrano manje od
+  // sedam, ide se u krug. Pitanja iz poslednjih letova dolaze na red tek kad nema drugih,
+  // i to prvo ona najstarija.
   function classicSet(categories, recentIds = [], random = Math.random) {
-    const set = categories.map((category) => {
-      const fresh = category.questions.filter((question) => !recentIds.includes(question.id));
-      const pool = fresh.length ? fresh : category.questions;
-      return withCategory(category, pool[Math.floor(random() * pool.length)]);
-    });
-    return shuffle(set, random).slice(0, PER_GAME);
+    const age = (question) => recentIds.lastIndexOf(question.id); // -1 kad nije skoro bilo
+    const decks = categories.map((category) => shuffle(category.questions, random).sort((a, b) => age(a) - age(b)).map((q) => withCategory(category, q)));
+    return deal(decks, random).slice(0, PER_GAME);
   }
 
-  // Beskrajni let: krug po krug kroz sve kategorije, bez ponavljanja do kraja spiska.
-  function endlessQueue(categories, random = Math.random) {
-    const decks = categories.map((category) => shuffle(category.questions, random).map((q) => withCategory(category, q)));
+  // Deli krug po krug: iz svakog špila po jedno pitanje, izmešanim redom.
+  function deal(decks, random) {
     const queue = [];
     for (let round = 0; decks.some((deck) => deck[round]); round++) {
       queue.push(...shuffle(decks.map((deck) => deck[round]).filter(Boolean), random));
     }
     return queue;
+  }
+
+  // Beskrajni let: krug po krug kroz sve kategorije, bez ponavljanja do kraja spiska.
+  function endlessQueue(categories, random = Math.random) {
+    const decks = categories.map((category) => shuffle(category.questions, random).map((q) => withCategory(category, q)));
+    return deal(decks, random);
   }
 
   // Adresa igre za tekst koji se deli. Kad je igra na računaru ili ugrađena u

@@ -661,6 +661,19 @@ button { cursor: pointer; }
 .stats__categories .stats__value { font: inherit; }
 .stats__categories .stats__note { text-align: right; }
 
+/* --- Izbor kategorija: uključene su u boji, isključene sive --- */
+
+.pick__top { display: flex; gap: 0.75rem; align-items: center; justify-content: space-between; margin: 0.75rem 2px; font-weight: 700; line-height: 1.2; }
+.pick__list { display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem 0.75rem; margin-inline: 2px; }
+.pick__list li { display: grid; }
+.pick__one { position: relative; min-height: 2.625rem; padding: 0.25rem 0.5rem 0.25rem 1.875rem; border: 0; background: var(--category); box-shadow: 0 0 0 2px var(--ink); font-weight: 700; line-height: 1.1; text-align: left; }
+.pick__one::before { content: '✓'; position: absolute; left: 0.625rem; }
+.pick__one:hover { filter: brightness(1.08); }
+.pick__one[aria-pressed='false'] { background: #ddd6ca; box-shadow: 0 0 0 2px #a89c8a; color: #5a5169; text-decoration: line-through; }
+.pick__one[aria-pressed='false']::before { content: ''; }
+.pick__note { min-height: 1.35em; margin: 0.75rem 2px; font-weight: 700; }
+#pick > .button { position: sticky; bottom: -1.125rem; margin: 0 var(--u) var(--u); } /* na malom telefonu je uvek pri ruci */
+
 /* --- Bedževi: u statistici svi, a na kraju leta samo novi --- */
 
 .medals { display: grid; grid-template-columns: 1fr 1fr; gap: 0.625rem 0.75rem; }

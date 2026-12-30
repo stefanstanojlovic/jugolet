@@ -93,6 +93,24 @@ test('klasični let preskače nedavna pitanja', () => {
   assert.ok(set.every((item) => !recent.includes(item.question.id)));
 });
 
+test('klasični let sa malo kategorija ide u krug i ne ponavlja pitanja', () => {
+  for (const count of [1, 2, 3, 6]) {
+    const set = Rules.classicSet(QUESTIONS.slice(0, count));
+    assert.equal(set.length, 7);
+    assert.equal(new Set(set.map((item) => item.question.id)).size, 7);
+    const uses = QUESTIONS.slice(0, count).map(({ id }) => set.filter((item) => item.category.id === id).length);
+    assert.ok(Math.max(...uses) - Math.min(...uses) <= 1, `${count}: ${uses}`);
+  }
+});
+
+test('kad u kategoriji nema dovoljno novih pitanja, vraćaju se najstarija', () => {
+  const [category] = QUESTIONS;
+  const ids = [...category.questions.map(({ id }) => id)];
+  const set = Rules.classicSet([category], ids.slice(0, 7)).map((item) => item.question.id);
+  assert.deepEqual([...set.slice(0, 3)].sort(), ids.slice(7, 10).sort());
+  assert.deepEqual([...set.slice(3)], ids.slice(0, 4));
+});
+
 test('beskrajni let prođe kroz sva pitanja bez ponavljanja', () => {
   const queue = Rules.endlessQueue(QUESTIONS);
   const total = QUESTIONS.flatMap((category) => category.questions).length;

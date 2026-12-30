@@ -73,14 +73,14 @@
   function show(view) {
     if (app.dataset.view !== view) shownAt = performance.now();
     app.dataset.view = view;
-    for (const id of ['home', 'stats', 'garage', 'question', 'verdict', 'result']) $(id).hidden = id !== view;
+    for (const id of ['home', 'pick', 'stats', 'garage', 'question', 'verdict', 'result']) $(id).hidden = id !== view;
     $('tag').hidden = view !== 'flight';
     if (view !== 'flight' && view !== 'verdict') $('zone').hidden = true;
     const playing = view === 'question' || view === 'flight' || view === 'verdict';
     for (const id of ['odometer', 'pips', 'quit']) $(id).hidden = !playing;
     $('how').hidden = $('stats-open').hidden = view !== 'home';
     $('streak').hidden = view !== 'home' || !Store.streakOn(data, today());
-    Scene.setStage(playing ? 'play' : view === 'stats' ? 'home' : view);
+    Scene.setStage(playing ? 'play' : view === 'stats' || view === 'pick' ? 'home' : view);
     Scene.setRuler(playing);
   }
 
@@ -173,6 +173,63 @@
     $('pips').setAttribute('aria-label', mode === 'endless' ? `Baloni: ${lives} od ${Rules.LIVES}` : `Odgovoreno ${answers.length} od ${items.length}`);
   }
 
+  // --- Izbor kategorija za klasični let ----------------------------------------------
+
+  let picked = new Set(); // id uključenih kategorija dok je tabla otvorena
+
+  // Kategorije za klasični let. Prazan izbor ne može da se sačuva, ali zapis može da bude pokvaren.
+  function chosen() {
+    const list = QUESTIONS.filter(({ id }) => !data.skipped.includes(id));
+    return list.length ? list : QUESTIONS;
+  }
+
+  function buildPick() {
+    $('pick-list').replaceChildren(...QUESTIONS.map(({ id, name, color }) => {
+      const button = make('button', 'pick__one', name);
+      button.type = 'button';
+      button.dataset.category = id;
+      button.style.setProperty('--category', color);
+      button.addEventListener('click', () => {
+        Sound.play('click');
+        if (!picked.delete(id)) picked.add(id);
+        drawPick();
+      });
+      const item = make('li');
+      item.append(button);
+      return item;
+    }));
+  }
+
+  function drawPick() {
+    const count = picked.size;
+    for (const button of $('pick-list').querySelectorAll('button')) button.setAttribute('aria-pressed', picked.has(button.dataset.category));
+    $('pick-all').textContent = count ? 'Isključi sve' : 'Uključi sve';
+    $('pick-go').disabled = !count;
+    $('pick-note').textContent = !count ? 'Uključi bar jednu kategoriju.'
+      : `Uključeno: ${count} od ${QUESTIONS.length}.${count < Rules.PER_GAME ? ` Rekord se računa od ${Rules.PER_GAME} kategorija.` : ''}`;
+  }
+
+  function openPick() {
+    Sound.play('click');
+    picked = new Set(chosen().map(({ id }) => id));
+    drawPick();
+    show('pick');
+    $('pick').scrollTop = 0;
+    $('pick-go').focus({ preventScroll: true });
+  }
+
+  function closePick() {
+    Sound.play('click');
+    goHome();
+    document.querySelector('[data-mode="classic"]').focus({ preventScroll: true });
+  }
+
+  function takePicked() {
+    data.skipped = QUESTIONS.map(({ id }) => id).filter((id) => !picked.has(id));
+    Store.save(data);
+    start('classic');
+  }
+
   // --- Pitanje ----------------------------------------------------------------------
 
   function start(mode) {
@@ -186,13 +243,15 @@
     } else {
       session = Session.create({
         mode,
-        items: mode === 'classic' ? Rules.classicSet(QUESTIONS, data.recent) : Rules.endlessQueue(QUESTIONS),
+        items: mode === 'classic' ? Rules.classicSet(chosen(), data.recent) : Rules.endlessQueue(QUESTIONS),
       });
     }
+    // sa samo nekoliko omiljenih kategorija rekord bi bio prelak
+    session.ranked = mode !== 'classic' || chosen().length >= Rules.PER_GAME;
 
     const earned = session.answers.filter((answer) => answer.points && questionById.has(answer.id)).map((answer) => questionById.get(answer.id).category.color);
     Scene.setBalloons([...Scene.startColors, ...earned]);
-    Scene.setBest(Rules.altitudeFor(data.best[mode]));
+    Scene.setBest(session.ranked ? Rules.altitudeFor(data.best[mode]) : 0);
     if (session.points) Scene.jumpTo(Rules.altitudeFor(session.points));
     else Scene.fall(0.9);
     zone = Rules.zoneIndexFor(Rules.altitudeFor(session.points));
@@ -376,7 +435,7 @@
   // --- Kraj ----------------------------------------------------------------------------
 
   function finish() {
-    const record = Store.saveBest(data, session.mode, session.points);
+    const record = session.ranked && Store.saveBest(data, session.mode, session.points);
     if (session.mode === 'classic') Store.saveRecent(data, session.answers.map((answer) => answer.id));
     Store.save(data);
     showResult(record);
@@ -675,12 +734,20 @@
 
   $('ways').addEventListener('click', (event) => {
     const way = event.target.closest('[data-mode]');
-    if (way) start(way.dataset.mode);
+    if (way?.dataset.mode === 'classic') openPick();
+    else if (way) start(way.dataset.mode);
   });
   $('question').addEventListener('submit', submit);
   $('pass').addEventListener('click', () => clock && settle(null));
   $('next').addEventListener('click', next);
-  $('again').addEventListener('click', () => tooSoon() || start(session.mode === 'daily' ? 'classic' : session.mode));
+  $('again').addEventListener('click', () => tooSoon() || (session.mode === 'daily' ? openPick() : start(session.mode)));
+  $('pick-go').addEventListener('click', takePicked);
+  $('pick-close').addEventListener('click', closePick);
+  $('pick-all').addEventListener('click', () => {
+    Sound.play('click');
+    picked = new Set(picked.size ? [] : QUESTIONS.map(({ id }) => id));
+    drawPick();
+  });
   $('share').addEventListener('click', share);
   $('menu').addEventListener('click', goHome);
   $('garage-open').addEventListener('click', openGarage);
@@ -713,10 +780,15 @@
     if (view === 'flight' && (key === 'Enter' || key === ' ')) Scene.hurry();
     // kucanje uvek ide u polje, i kad je pre toga kliknuto negde sa strane
     else if (view === 'question' && key.length === 1 && key !== ' ' && document.activeElement !== input) input.focus();
-    else if (key === 'Escape' && (session || view === 'garage' || view === 'stats')) {
+    // Enter kreće i kad je poslednji klik bio na kategoriju; nju razmak i dalje uključuje
+    else if (view === 'pick' && key === 'Enter' && !event.target.closest('#pick header, #pick-all, #pick-go')) {
+      event.preventDefault();
+      if (picked.size) takePicked();
+    } else if (key === 'Escape' && (session || view === 'garage' || view === 'stats' || view === 'pick')) {
       event.preventDefault(); // inače bi isti pritisak odmah i zatvorio prozor
       if (view === 'garage') closeGarage();
       else if (view === 'stats') closeStats();
+      else if (view === 'pick') closePick();
       else if (view === 'result') goHome();
       else leave();
     }
@@ -734,6 +806,7 @@
   setSound(data.sound);
   buildOdometer();
   buildShelves();
+  buildPick();
   drawHome();
   show('home');
   setInterval(() => !$('home').hidden && drawHome(), 1000);

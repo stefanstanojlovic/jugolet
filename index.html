@@ -92,6 +92,20 @@
       <div class="stand" id="stand" role="group" aria-label="Boja auta"></div>
     </section>
 
+    <section class="slip" id="pick" aria-labelledby="pick-title" hidden>
+      <header class="stats__head">
+        <h2 id="pick-title">Klasični let</h2>
+        <button class="button button--quiet" id="pick-close" type="button">Nazad</button>
+      </header>
+      <div class="pick__top">
+        <p>Izaberi kategorije za ovaj let.</p>
+        <button class="report__button" id="pick-all" type="button"></button>
+      </div>
+      <ul class="pick__list" id="pick-list"></ul>
+      <p class="pick__note" id="pick-note" role="status"></p>
+      <button class="button button--go button--enter" id="pick-go" type="button">Poleti</button>
+    </section>
+
     <section class="slip stats" id="stats" aria-labelledby="stats-title" hidden>
       <header class="stats__head">
         <h2 id="stats-title">Statistika</h2>
@@ -175,7 +189,7 @@
   </div>
   <div class="help__more">
     <p><strong>Dnevni let</strong> je isti za sve i menja se u ponoć.</p>
-    <p><strong>Klasični let</strong> igraš koliko god puta hoćeš.</p>
+    <p><strong>Klasični let</strong> igraš koliko god puta hoćeš, iz kategorija koje izabereš.</p>
     <p><strong>Beskrajni let</strong> počinje sa tri balona. Kad preskočiš ili zakasniš, jedan pukne, a odgovor od 100 poena ga vraća.</p>
     <p><strong>U garaži</strong> za coins otključavaš druge automobile, boje, balone i dim. Svakih 10 poena je jedan coin, a 7 dnevnih letova dan za danom donosi još 20.</p>
     <p>Piši latinicom, ćirilicom ili bez kvačica, sve se priznaje. Table sa odgovorima su procena autora igre, a ne prava anketa.</p>

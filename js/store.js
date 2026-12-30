@@ -9,6 +9,7 @@ const Store = (() => {
     daily: null, // { number, answers, finished }
     streak: { days: 0, last: 0 }, // poslednji završen dnevni let, po broju
     recent: [],
+    skipped: [], // kategorije isključene za klasični let; nova kategorija je zato uvek uključena
     sound: true,
     coins: 0,
     owned: [], // id svega što je kupljeno u garaži
@@ -38,6 +39,7 @@ const Store = (() => {
     data.stats = Stats.read(saved.stats);
     data.stats.longest = Math.max(data.stats.longest, data.streak.days); // niz je stariji od statistike
     if (Array.isArray(recent)) data.recent = recent.filter((id) => typeof id === 'string').slice(-RECENT);
+    if (Array.isArray(saved.skipped)) data.skipped = [...new Set(saved.skipped.filter((id) => typeof id === 'string'))];
     if (typeof sound === 'boolean') data.sound = sound;
 
     const { coins, money, owned, using, badges } = saved;

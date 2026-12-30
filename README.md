@@ -23,7 +23,7 @@ Dnevni i klasični let imaju 7 pitanja, iz 7 nasumično izabranih kategorija. U 
 Savršen let je 700 poena, odnosno 14 km.
 
 - **Dnevni let** je isti za sve i menja se u ponoć po beogradskom vremenu.
-- **Klasični let** se igra koliko god puta hoćeš.
+- **Klasični let** se igra koliko god puta hoćeš, iz kategorija koje izabereš. Rekord se računa kad je uključeno bar 7 kategorija.
 - **Beskrajni let** traje dok ne puknu tri balona ili dok jugić ne stigne do Meseca. Odgovor kojeg nema na spisku se tu ne prima.
 
 Svakih 10 poena je jedan coin, a svakih 7 dnevnih letova dan za danom donosi još 20 coins. Za coins se u **garaži** otključavaju modeli auta, boje, baloni i dim iz auspuha. Početni auto je jugo, a prvi skin je Golf 1. Coins postoje samo u igri i ne kupuju se pravim novcem.

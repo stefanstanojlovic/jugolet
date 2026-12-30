@@ -135,6 +135,11 @@ test('najduži niz ostaje i kad se niz prekine', () => {
   assert.equal(data.stats.longest, 5);
 });
 
+test('isključene kategorije se pamte, a pokvaren spisak ne smeta', () => {
+  assert.deepEqual([...Store.read('{"skipped":["sport",5,"sport",null]}').skipped], ['sport']);
+  assert.deepEqual([...Store.read('{"skipped":"sve"}').skipped], []);
+});
+
 test('zapis preživi čuvanje i čitanje', () => {
   const data = Store.read(null);
   Store.saveBest(data, 'endless', 900);
