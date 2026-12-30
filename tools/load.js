@@ -7,9 +7,9 @@ const root = join(__dirname, '..');
 const html = readFileSync(join(root, 'index.html'), 'utf8');
 const files = [...html.matchAll(/<script src="([^"]+)"/g)]
   .map((match) => match[1])
-  .filter((file) => file.startsWith('js/questions/') || ['js/match.js', 'js/rules.js'].includes(file));
+  .filter((file) => file.startsWith('js/questions/') || ['js/match.js', 'js/rules.js', 'js/session.js', 'js/store.js'].includes(file));
 
 const context = vm.createContext({ Intl, console });
 for (const file of files) vm.runInContext(readFileSync(join(root, file), 'utf8'), context, { filename: file });
 
-module.exports = vm.runInContext('({ QUESTIONS, Matcher, Rules })', context);
+module.exports = vm.runInContext('({ QUESTIONS, Matcher, Rules, Session, Store })', context);

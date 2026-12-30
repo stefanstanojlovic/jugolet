@@ -1,0 +1,734 @@
+/* Table i putokazi preko pejzaža u pikselima.
+   Osnovni raspored je za računar: table su levo, a jugić leti desno. Sve mere su
+   u rem, pa se na većem monitoru uvećavaju zajedno sa slovima. Telefoni i uski
+   prozori imaju svoj raspored na dnu datoteke. */
+
+:root {
+  --ink: #1d1430;
+  --paper: #fffaf0;
+  --yellow: #ffcf2e;
+  --pale: #ffe79a;
+  --green: #17803f;
+  --blue: #1f5fc0;
+  --red: #c91f26;
+  --shade: rgb(29 20 48 / 0.35);
+
+  --display: 'Jersey 10', 'Arial Narrow', 'Trebuchet MS', sans-serif;
+  --text: 'Sofia Sans Semi Condensed', 'Arial Narrow', 'Segoe UI', sans-serif;
+
+  --car-x: 0.68; /* gde je jugić po širini ekrana; čita ga i js/scene.js */
+  --column: 34rem; /* širina table */
+  --top: max(1.125rem, env(safe-area-inset-top));
+  --side: max(2rem, env(safe-area-inset-left), env(safe-area-inset-right), (100vw - 80rem) / 2);
+  --digit: 2.25rem;
+
+  --u: 3px; /* debljina ivice, otprilike jedan piksel scene */
+  --frame: 0 calc(var(--u) * -1) var(--ink), 0 var(--u) var(--ink), calc(var(--u) * -1) 0 var(--ink), var(--u) 0 var(--ink);
+
+  font-size: clamp(100%, min(1.25vw, 2.35vh), 175%);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body {
+  background: linear-gradient(#93dbe6, #ffeec4 80%, #6fbb45 80%);
+  color: var(--ink);
+  font: 500 1.125rem/1.35 var(--text);
+  -webkit-text-size-adjust: 100%;
+}
+
+h1, h2, h3, p, ol, ul { margin: 0; padding: 0; }
+ol, ul { list-style: none; }
+
+button, input {
+  color: inherit;
+  font: inherit;
+  touch-action: manipulation;
+}
+
+button { cursor: pointer; }
+
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 5px;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* --- Tabla: žuta podloga, crna linija i uglovi u pikselima --- */
+
+.board {
+  position: absolute;
+  top: calc(var(--top) + 6.5rem);
+  left: var(--side);
+  width: var(--column);
+  padding: 1.5rem 1.75rem 1.875rem;
+  background: var(--yellow);
+  box-shadow: var(--frame), 0 calc(var(--u) * 3) var(--shade);
+  outline: 2px solid var(--ink);
+  outline-offset: -0.5rem;
+  animation: enter 0.28s steps(5) both;
+}
+
+@keyframes enter {
+  from { transform: translateY(-1.5rem); opacity: 0; }
+}
+
+.button {
+  min-height: 3.25rem;
+  padding: 0.5rem 1.25rem;
+  border: 0;
+  background: #fff;
+  box-shadow: var(--frame), inset 0 calc(var(--u) * -1) rgb(29 20 48 / 0.18);
+  font: 400 1.875rem/1.1 var(--display);
+}
+
+.button--go { background: var(--green); color: #fff; }
+.button--quiet { background: var(--pale); }
+.button:hover { filter: brightness(1.08); }
+.button:active { transform: translateY(2px); box-shadow: 0 0 0 var(--u) var(--ink), inset 0 3px var(--shade); }
+
+/* Uz tastaturu i miš piše i koji taster radi isto */
+@media (hover: hover) and (pointer: fine) {
+  .button--enter::after {
+    content: 'Enter';
+    content: 'Enter' / '';
+    margin-left: 0.75rem;
+    padding: 0.125rem 0.5rem 0.1875rem;
+    background: rgb(0 0 0 / 0.28);
+    font: 700 1rem/1 var(--text);
+    vertical-align: 0.1875rem;
+  }
+}
+
+/* --- Gornja traka --- */
+
+.hud {
+  position: absolute;
+  z-index: 2;
+  top: var(--top);
+  right: var(--side);
+  left: var(--side);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.875rem 1rem;
+  pointer-events: none;
+}
+
+.hud > * { pointer-events: auto; }
+
+.hud__tools {
+  grid-column: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.875rem;
+}
+
+.tool {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: #fff;
+  box-shadow: var(--frame);
+}
+
+.tool svg { height: 1.5rem; fill: currentColor; shape-rendering: crispEdges; }
+.tool[aria-pressed='true'] .when-off, .tool[aria-pressed='false'] .when-on { display: none; }
+
+.link {
+  min-height: 2.75rem;
+  padding: 0.375rem 0.875rem;
+  border: 0;
+  background: var(--paper);
+  box-shadow: 0 0 0 var(--u) var(--ink);
+  font: 400 1.625rem/1.1 var(--display);
+}
+
+.tool:hover, .link:hover { background: var(--pale); }
+
+.streak {
+  padding: 0.25rem 0.625rem;
+  background: var(--ink);
+  color: #fff;
+  font-weight: 700;
+}
+
+/* Brojač kao u staroj instrument tabli */
+.odometer {
+  display: flex;
+  align-self: center;
+  gap: 2px;
+  padding: 0.25rem;
+  background: var(--ink);
+  color: #fff;
+  font: 400 2.25rem/var(--digit) var(--display);
+}
+
+.odometer__cell {
+  width: calc(var(--digit) * 0.625);
+  height: var(--digit);
+  overflow: hidden;
+  background: linear-gradient(#0d0818, #43385a 45%, #43385a 55%, #0d0818);
+  text-align: center;
+}
+
+.odometer__cell:nth-last-child(2) { background: linear-gradient(#8d959f, #fff 45%, #fff 55%, #8d959f); color: var(--red); }
+.odometer__reel { display: block; will-change: transform; }
+.odometer__reel span { display: block; height: var(--digit); }
+.odometer__unit { min-width: 2.125rem; padding: 0 0.25rem; font-size: 1.75rem; }
+
+.pips {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  min-height: 1rem;
+}
+
+.pip {
+  width: 1.5rem;
+  height: 0.625rem;
+  background: rgb(255 255 255 / 0.45);
+  box-shadow: 0 0 0 var(--u) var(--ink);
+}
+
+.pip--now { background: #fff; animation: blink 1s steps(2) infinite; }
+
+@keyframes blink {
+  50% { background: var(--yellow); }
+}
+
+/* Baloni koji su ostali u beskrajnom letu */
+.life {
+  width: 1.125rem;
+  height: 1.375rem;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 11' shape-rendering='crispEdges'%3E%3Cpath fill='%231d1430' d='M3 0h3v1h2v2h1v3H8v2H6v1h1v1H6v1H3v-1H2V9h1V8H1V6H0V3h1V1h2z'/%3E%3Cpath fill='%23ff4f46' d='M3 1h3v1h1v1h1v3H7v1H6v1H5v1h1v1H3V9h1V8H3V7H2V6H1V3h1V2h1z'/%3E%3Cpath fill='%23fff' d='M3 2h1v1H3v1H2V3h1z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+
+.life.is-gone { filter: grayscale(1) brightness(1.7); opacity: 0.45; }
+
+/* --- Početna --- */
+
+.home {
+  display: flex;
+  flex-direction: column;
+  gap: 1.375rem;
+  align-items: flex-start;
+  padding: calc(var(--top) + 3.75rem) var(--side) 0;
+}
+
+.logo {
+  color: #fff;
+  font: 400 10.75rem/0.72 var(--display);
+  letter-spacing: 0.02em;
+  -webkit-text-stroke: 0.625rem var(--ink);
+  paint-order: stroke fill;
+  text-shadow: 0 0.375rem var(--red), 0 0.5625rem var(--ink), 0.3125rem 0.375rem var(--ink), -0.3125rem 0.375rem var(--ink);
+}
+
+.slogan {
+  display: inline-block;
+  margin-top: 0.625rem;
+  padding: 0.1875rem 0.75rem 0.25rem;
+  background: var(--ink);
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+/* Tri putokaza na jednom stubu. Umesto kilometara stoji rekord. */
+.ways {
+  position: relative;
+  display: grid;
+  gap: 0.875rem;
+  width: 28rem;
+  max-width: 100%;
+}
+
+.ways::before {
+  content: '';
+  position: absolute;
+  top: -0.75rem;
+  left: 2.125rem;
+  width: 0.75rem;
+  height: calc(var(--pole, 25rem) + 0.75rem);
+  border: solid var(--ink);
+  border-width: var(--u) var(--u) 0;
+  background: linear-gradient(90deg, #dfe3ec 50%, #a4a9bc 50%);
+}
+
+.way {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  filter: drop-shadow(var(--u) 0 var(--ink)) drop-shadow(calc(var(--u) * -1) 0 var(--ink)) drop-shadow(0 var(--u) var(--ink)) drop-shadow(0 calc(var(--u) * -1) var(--ink));
+  text-align: left;
+  transition: transform 0.12s steps(3);
+}
+
+.way:hover { transform: translateX(0.375rem); }
+.way:active { transform: translateX(0.625rem); }
+
+.way__plate {
+  --s: 0.3125rem; /* stepenik na vrhu strelice */
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0 0.75rem;
+  align-items: baseline;
+  padding: 0.625rem 2.5rem 0.75rem 1rem;
+  background: var(--sign);
+  color: var(--on-sign);
+  clip-path: polygon(
+    0 0, calc(100% - 5 * var(--s)) 0, calc(100% - 5 * var(--s)) 8.33%, calc(100% - 4 * var(--s)) 8.33%,
+    calc(100% - 4 * var(--s)) 16.67%, calc(100% - 3 * var(--s)) 16.67%, calc(100% - 3 * var(--s)) 25%, calc(100% - 2 * var(--s)) 25%,
+    calc(100% - 2 * var(--s)) 33.33%, calc(100% - var(--s)) 33.33%, calc(100% - var(--s)) 41.67%, 100% 41.67%,
+    100% 58.33%, calc(100% - var(--s)) 58.33%, calc(100% - var(--s)) 66.67%, calc(100% - 2 * var(--s)) 66.67%,
+    calc(100% - 2 * var(--s)) 75%, calc(100% - 3 * var(--s)) 75%, calc(100% - 3 * var(--s)) 83.33%, calc(100% - 4 * var(--s)) 83.33%,
+    calc(100% - 4 * var(--s)) 91.67%, calc(100% - 5 * var(--s)) 91.67%, calc(100% - 5 * var(--s)) 100%, 0 100%
+  );
+}
+
+.way--daily { --sign: var(--green); --on-sign: #fff; }
+.way--classic { --sign: var(--yellow); --on-sign: var(--ink); }
+.way--endless { --sign: var(--blue); --on-sign: #fff; }
+.way__name { font: 400 2.375rem/0.95 var(--display); }
+.way__far { font: 400 1.875rem/0.95 var(--display); }
+.way__note { grid-column: 1 / -1; font-weight: 700; line-height: 1.25; }
+
+.way:focus-visible {
+  outline: none;
+  filter: drop-shadow(4px 0 #fff) drop-shadow(-4px 0 #fff) drop-shadow(0 4px #fff) drop-shadow(0 -4px #fff) drop-shadow(0 0 2px var(--ink));
+}
+
+/* --- Pitanje --- */
+
+.question__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  font-weight: 700;
+}
+
+.tab {
+  padding: 0.125rem 0.625rem 0.1875rem;
+  background: var(--category, #fff);
+  box-shadow: 0 0 0 2px var(--ink);
+}
+
+.question__text {
+  margin: 1rem 0;
+  font: 800 2rem/1.15 var(--text);
+  text-wrap: balance;
+}
+
+.question__row { display: flex; gap: 1rem; align-items: center; }
+
+.question input {
+  flex: 1;
+  min-width: 0;
+  height: 3.75rem;
+  padding: 0 1rem;
+  border: var(--u) solid var(--ink);
+  border-radius: 0;
+  background: #fff;
+  font-size: 1.625rem;
+  font-weight: 700;
+}
+
+.question input::placeholder { color: #6b647b; font-weight: 500; }
+.question input:focus { outline: 3px solid #fff; outline-offset: 0; box-shadow: 0 0 0 6px var(--ink); }
+
+.clock {
+  --part: 1;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 4.25rem;
+  height: 4.25rem;
+  border-radius: 50%;
+  background: conic-gradient(var(--ring, var(--green)) calc(var(--part) * 1turn), rgb(29 20 48 / 0.2) 0);
+  box-shadow: 0 0 0 var(--u) var(--ink);
+  font: 400 2.5rem/1 var(--display);
+}
+
+.clock span {
+  display: grid;
+  place-items: center;
+  width: 70%;
+  height: 70%;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.clock.is-late { --ring: var(--red); color: var(--red); }
+
+.question__hint { min-height: 1.35em; margin: 0.625rem 0 1rem; font-weight: 700; }
+.question__hint.is-refused { color: #8d0f16; }
+.is-shaking { animation: shake 0.3s steps(6); }
+
+@keyframes shake {
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+
+.question__buttons {
+  display: grid;
+  grid-template-columns: 2fr 3fr;
+  gap: 1rem;
+}
+
+/* --- Table u letu: nova zona levo, odgovor ispod jugića --- */
+
+.flag {
+  position: absolute;
+  z-index: 1;
+  top: calc(var(--top) + 6.5rem);
+  left: var(--side);
+  display: grid;
+  width: max-content;
+  max-width: calc(100% - 2 * var(--side));
+  padding: 0.75rem 1.5rem 0.875rem;
+  background: var(--yellow);
+  box-shadow: var(--frame), 0 calc(var(--u) * 3) var(--shade);
+  font-size: 1.25rem;
+  font-weight: 700;
+  animation: enter 0.25s steps(5) both;
+}
+
+.flag strong { font: 400 3rem/1 var(--display); }
+
+.flag--answer {
+  top: var(--car, 72%);
+  left: calc(var(--car-x) * 100%);
+  display: flex;
+  gap: 0.625rem;
+  align-items: baseline;
+  padding: 0.3125rem 0.875rem 0.4375rem;
+  background: var(--ink);
+  color: #fff;
+  translate: -50%;
+}
+
+.flag--answer :is(strong, span) { font: 400 1.875rem/1 var(--display); }
+.flag--answer span { color: var(--yellow); }
+
+/* --- Presuda: menjač pokazuje koliko je odgovor dobar --- */
+
+.verdict {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.75rem 1.25rem;
+  align-items: center;
+}
+
+.shifter { width: 6.5rem; background: var(--ink); overflow: visible; }
+.shifter path { fill: none; stroke: #fff; stroke-width: 5; }
+.shifter circle { fill: var(--tier); stroke: var(--ink); stroke-width: 4; }
+.shifter text { font: 400 28px/1 var(--display); text-anchor: middle; fill: var(--ink); }
+.shifter__knob { animation: shift 0.45s 0.15s steps(8) both; }
+
+@keyframes shift {
+  from { transform: none; }
+  45% { transform: translate(var(--gx), 0); }
+  to { transform: translate(var(--gx), var(--gy)); }
+}
+
+.verdict__gear { font: 400 3.5rem/0.9 var(--display); }
+.verdict__answer { margin-top: 0.25rem; font-size: 1.375rem; font-weight: 700; overflow-wrap: anywhere; }
+.verdict__answer strong { font: 400 2rem/1 var(--display); white-space: nowrap; }
+.verdict__note, .verdict__zone, .verdict .button { grid-column: 1 / -1; }
+.verdict__note { font-size: 1.25rem; font-weight: 700; }
+.verdict__zone { margin-bottom: 0.25rem; padding: 0.5rem 0.875rem 0.625rem; background: var(--ink); color: #fff; }
+.verdict__zone strong { color: var(--yellow); font: 400 1.875rem/1 var(--display); }
+.verdict__zone span { display: block; line-height: 1.2; }
+
+/* --- Kraj leta: papirni listić --- */
+
+.slip {
+  position: absolute;
+  top: var(--top);
+  left: var(--side);
+  display: flex;
+  flex-direction: column;
+  width: var(--column);
+  max-height: calc(100% - 2 * var(--top));
+  padding: 1.125rem 1.5rem 1.25rem;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #a89c8a transparent;
+  scrollbar-width: thin;
+  background: var(--paper);
+  box-shadow: 0 0 0 var(--u) var(--ink), 0 calc(var(--u) * 3) 0 var(--u) var(--shade);
+  animation: enter 0.28s steps(5) both;
+}
+
+.slip > * { flex: none; }
+
+.slip__head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.slip__head h2 { grid-column: 1 / -1; font: 700 1.125rem/1.3 var(--text); }
+.slip__height { font: 400 5.5rem/0.85 var(--display); }
+.slip__zone { grid-column: 1 / -1; font-weight: 700; }
+
+.slip__record {
+  grid-area: 2 / 2;
+  padding: 0.125rem 0.875rem 0.25rem;
+  background: var(--red);
+  color: #fff;
+  font: 400 1.75rem/1.2 var(--display);
+}
+
+.slip__buttons {
+  display: grid;
+  grid-template-columns: 5fr 3fr 3fr;
+  gap: 1rem;
+  margin: 1rem var(--u) 0;
+}
+
+.slip__buttons .button { padding-inline: 0.5rem; }
+.slip__copy { margin-top: 0.625rem; font-weight: 700; text-align: center; }
+.slip__copy textarea { width: 100%; height: 8.5em; margin-top: 0.5rem; font: 500 1rem/1.4 var(--text); }
+.slip__label { margin: 0.75rem 0 0.375rem; font: 400 1.75rem/1.1 var(--display); }
+.slip__small { margin-top: 0.625rem; color: #5a5169; font-size: 1rem; line-height: 1.25; }
+
+.answer { border-top: 2px dashed #c9bfae; }
+.slip__list > :last-child .answer { border-bottom: 2px dashed #c9bfae; }
+
+.answer summary {
+  display: grid;
+  grid-template-columns: 3rem 1fr 1.125rem;
+  gap: 0.75rem;
+  align-items: center;
+  min-height: 2.5rem;
+  padding: 0.25rem 0;
+  cursor: pointer;
+  list-style: none;
+}
+
+.answer summary::-webkit-details-marker { display: none; }
+.answer summary::after { content: ''; width: 0.5625rem; height: 0.5625rem; margin: auto; border: solid var(--ink); border-width: 0 3px 3px 0; rotate: 45deg; translate: 0 -3px; }
+.answer[open] summary::after { rotate: 225deg; translate: 0 3px; }
+.answer summary:hover { background: #f4ebd9; }
+.answer summary:focus-visible { outline-offset: 0; }
+.answer__text { display: flex; flex-wrap: wrap; gap: 0 1rem; justify-content: space-between; line-height: 1.25; }
+.answer__text strong { font-weight: 800; overflow-wrap: anywhere; }
+
+.points {
+  padding: 0.1875rem 0 0.25rem;
+  background: var(--tier);
+  box-shadow: 0 0 0 2px var(--ink);
+  font: 400 1.5rem/1 var(--display);
+  text-align: center;
+}
+
+.answer .points { margin-left: 2px; }
+
+.table { columns: 2; margin-bottom: 0.75rem; padding: 0.375rem 0.5rem; background: var(--ink); color: #fff; column-gap: 0.75rem; }
+.table li { display: grid; grid-template-columns: 1.4em 1fr auto; gap: 0.375rem; padding: 0.1875rem 0.375rem; break-inside: avoid; font-weight: 700; }
+.table .is-own { background: var(--yellow); color: var(--ink); }
+.table__own { padding-bottom: 0.75rem; font-weight: 700; }
+
+[data-points='100'] { --tier: #2fa84f; }
+[data-points='64'] { --tier: #58a6ff; }
+[data-points='32'] { --tier: #ffcf2e; }
+[data-points='16'] { --tier: #ff9b3d; }
+[data-points='8'] { --tier: #ff6f61; }
+[data-points='4'] { --tier: #bb8cff; }
+[data-points='0'] { --tier: #cfc8d8; }
+.pip[data-points] { background: var(--tier); }
+
+/* --- Prozori --- */
+
+.dialog {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  max-width: calc(100% - 2rem);
+  max-height: calc(100% - 2rem);
+  margin: 0;
+  overflow: auto;
+  border: 0;
+  color: inherit;
+  translate: -50% -50%;
+}
+
+.dialog::backdrop { background: rgb(29 20 48 / 0.6); }
+.dialog h2 { font: 400 3rem/1 var(--display); }
+.dialog p { margin-top: 0.75rem; }
+.dialog form { margin-top: 1.25rem; }
+.dialog form > :only-child { width: 100%; }
+
+.help[open] {
+  display: grid;
+  grid-template: 'title gears' auto 'idea gears' auto 'more gears' 1fr 'close gears' auto / 1fr 1fr;
+  gap: 0 2.25rem;
+  width: 58rem;
+  padding: 1.75rem 2rem 2.125rem;
+}
+
+.help h2 { grid-area: title; }
+.help__idea { grid-area: idea; font-size: 1.25rem; font-weight: 700; }
+.help__gears { grid-area: gears; }
+.help__gears > p { margin-top: 0.375rem; font-weight: 700; }
+.help__more { grid-area: more; }
+.help form { grid-area: close; }
+.gears { display: grid; gap: 0.625rem; margin-top: 0.875rem; }
+.gears li { display: grid; grid-template-columns: 3rem 1fr; gap: 0.75rem; align-items: center; line-height: 1.2; }
+
+/* --- Veliki monitori: piksel scene je veći, pa su i ivice deblje --- */
+
+@media (min-height: 880px) and (min-width: 1400px) {
+  :root { --u: 4px; }
+}
+
+/* --- Telefon položen na stranu --- */
+
+@media (max-height: 520px) and (min-aspect-ratio: 5/4) {
+  :root { --column: min(34rem, 58vw); --side: max(0.875rem, env(safe-area-inset-left), env(safe-area-inset-right)); --top: 0.75rem; --digit: 2rem; --car-x: 0.76; }
+  .home { gap: 0.875rem; padding-top: calc(var(--top) + 3.75rem); }
+  .logo { font-size: 6rem; }
+  .slogan { display: none; }
+  .ways { gap: 0.5625rem; width: 24rem; }
+  .way__plate { padding-block: 0.25rem 0.375rem; }
+  .way__name { font-size: 1.875rem; }
+  .way:not(.way--daily) .way__note { display: none; }
+  #app:not([data-view='flight']) :is(.odometer, .pips), .question__top { display: none; }
+  .board { top: var(--top); padding: 0.875rem 1.25rem 1.25rem; }
+  .question__text { margin: 0 0 0.5rem; font-size: 1.25rem; }
+  .question input { height: 3rem; font-size: 1.375rem; }
+  .clock { width: 3.25rem; height: 3.25rem; font-size: 2rem; }
+  .question__hint { margin: 0.375rem 0 0.5rem; }
+  .button { min-height: 2.75rem; }
+  .flag:not(.flag--answer) { top: calc(var(--top) + 5rem); }
+}
+
+/* --- Uspravan ekran: telefon, tablet ili uzak prozor. Table su gore, jugić ispod --- */
+
+@media (max-aspect-ratio: 5/4) {
+  :root {
+    --car-x: 0.5;
+    --top: max(0.75rem, env(safe-area-inset-top));
+    --side: max(0.875rem, env(safe-area-inset-left), env(safe-area-inset-right));
+    --column: min(34rem, 100vw - 2 * var(--side));
+    --digit: 2rem;
+    font-size: clamp(100%, min(2.2vw, 1.8vh), 140%);
+  }
+
+  .hud { gap: 0.75rem 1rem; }
+  .odometer { font-size: 2rem; }
+  .pip { width: 1.375rem; }
+  .board, .slip, .flag { left: 50%; translate: -50%; }
+  .board { top: calc(var(--top) + 5.25rem); padding: 1.25rem 1.5rem 1.625rem; }
+  .button { min-height: 3rem; font-size: 1.75rem; }
+
+  .home { align-items: center; gap: clamp(0.75rem, 2.8vh, 1.875rem); padding-top: calc(var(--top) + clamp(3.5rem, 9.5vh, 6rem)); }
+  .home__title { text-align: center; }
+  .logo { font-size: clamp(5rem, 31vw, 10.5rem); }
+  .slogan { font-size: 1.125rem; }
+  .ways { width: min(25rem, 100%); }
+  .way__name { font-size: 2.25rem; }
+  .way__far { font-size: 1.75rem; }
+
+  .question__text { margin: 0.75rem 0; font-size: clamp(1.375rem, 5.6vw, 1.75rem); }
+  .question input { height: 3.375rem; font-size: 1.375rem; }
+  .clock { width: 3.625rem; height: 3.625rem; font-size: 2.125rem; }
+  .question__hint { margin: 0.5rem 0 0.75rem; }
+
+  .flag { top: calc(var(--top) + 5.5rem); padding: 0.625rem 1.375rem 0.75rem; font-size: 1.125rem; text-align: center; }
+  .flag strong { font-size: 2.375rem; }
+  .flag--answer { top: var(--car, 78%); padding: 0.3125rem 0.875rem 0.4375rem; }
+  .flag--answer :is(strong, span) { font-size: 1.75rem; }
+
+  .shifter { width: 5.75rem; }
+  .verdict__gear { font-size: clamp(2.5rem, 11.5vw, 3.25rem); }
+  .verdict__answer { font-size: 1.25rem; }
+  .verdict__answer strong { font-size: 1.75rem; }
+  .verdict__note { font-size: 1.125rem; }
+
+  .slip { top: calc(var(--top) + 3.75rem); max-height: calc(100% - var(--top) - 4.75rem); padding: 1.25rem 1.25rem 1.5rem; }
+  .slip__head { display: block; text-align: center; }
+  .slip__height { font-size: clamp(4.25rem, 21vw, 6rem); }
+  .slip__record { display: inline-block; margin-top: 0.5rem; }
+  .slip__buttons { grid-template-columns: 1fr 1fr; margin-top: 1.25rem; }
+  .slip__buttons :first-child { grid-column: 1 / -1; }
+  .answer summary { min-height: 3.25rem; padding: 0.5rem 0; }
+  .answer__text { display: grid; }
+  .table { columns: auto; }
+
+  .help[open] { display: block; width: var(--column); padding: 1.25rem 1.5rem 1.625rem; }
+  .help__idea { font-size: inherit; font-weight: inherit; }
+  .help__gears > p { margin-top: 0.75rem; font-weight: inherit; }
+}
+
+/* Mali telefoni: tabla sa pitanjem mora da stane iznad tastature */
+@media (max-aspect-ratio: 5/4) and (max-height: 740px) {
+  .hud { row-gap: 0.5625rem; }
+  .pips { min-height: 0.625rem; }
+  .life { height: 1rem; margin-top: -3px; }
+  .home { gap: 0.6875rem; padding-top: calc(var(--top) + 3.375rem); }
+  .ways { gap: 0.625rem; }
+  .way__plate { padding-block: 0.375rem 0.5rem; }
+  .way__name { font-size: 2rem; }
+  .way__far { font-size: 1.625rem; }
+  .way__note { font-size: 1.0625rem; }
+  .board { top: calc(var(--top) + 4.6875rem); padding: 0.875rem 1.375rem 1.25rem; }
+  .flag { top: calc(var(--top) + 4.8125rem); }
+  .flag--answer { top: var(--car, 78%); }
+  .question__text { margin: 0.5rem 0; }
+  .question__hint { margin: 0.375rem 0 0.625rem; line-height: 1.2; }
+  .question input { height: 3rem; }
+  .clock { width: 3.25rem; height: 3.25rem; }
+}
+
+@media (max-aspect-ratio: 5/4) and (max-height: 600px) {
+  .way:not(.way--daily) .way__note { display: none; }
+}
+
+@media (max-width: 359px) {
+  .link { padding: 0.375rem 0.625rem; font-size: 1.375rem; }
+  .way__plate { padding-inline: 0.75rem 2rem; }
+  .way__name { font-size: 1.75rem; }
+  .way__far { font-size: 1.375rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; transition: none !important; }
+}
