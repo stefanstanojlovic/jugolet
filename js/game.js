@@ -112,7 +112,7 @@
   function show(view) {
     if (app.dataset.view !== view) shownAt = performance.now();
     app.dataset.view = view;
-    for (const id of ['home', 'pick', 'tasks', 'stats', 'account', 'garage', 'question', 'verdict', 'result']) $(id).hidden = id !== view;
+    for (const id of ['home', 'pick', 'tasks', 'stats', 'account', 'challenge', 'garage', 'question', 'verdict', 'result']) $(id).hidden = id !== view;
     $('tag').hidden = view !== 'flight';
     if (view !== 'flight' && view !== 'verdict') $('zone').hidden = true;
     const playing = view === 'question' || view === 'flight' || view === 'verdict';
@@ -120,9 +120,9 @@
     $('how').hidden = $('stats-open').hidden = view !== 'home';
     $('account-open').hidden = view !== 'home' || !Cloud.ready;
     $('version').hidden = view !== 'home';
-    Scene.setStage(playing ? 'play' : ['stats', 'pick', 'tasks', 'account'].includes(view) ? 'home' : view);
+    Scene.setStage(playing ? 'play' : ['stats', 'pick', 'tasks', 'account', 'challenge'].includes(view) ? 'home' : view);
     Scene.setRuler(playing);
-    Sound.background(playing ? 'sky' : ['home', 'pick', 'tasks', 'stats', 'account'].includes(view) ? 'village' : null);
+    Sound.background(playing ? 'sky' : ['home', 'pick', 'tasks', 'stats', 'account', 'challenge'].includes(view) ? 'village' : null);
   }
 
   // Brz dupli Enter ne sme da preskoči presudu ili rezultat.
@@ -188,6 +188,8 @@
   function goHome() {
     flight++;
     session = null;
+    dare = null;
+    if (Challenge.idFrom(location.search)) history.replaceState(null, '', location.pathname); // osvežavanje ne vraća na izazov
     stopClock();
     show('home');
     drawHome();
@@ -281,6 +283,7 @@
     Sound.play('click');
     picked = new Set(chosen().map(({ id }) => id));
     drawPick();
+    $('pick-challenges').hidden = !Cloud.ready || !data.challenges.length;
     show('pick');
     $('pick').scrollTop = 0;
     $('pick-go').focus({ preventScroll: true });
@@ -300,7 +303,8 @@
 
   // --- Pitanje ----------------------------------------------------------------------
 
-  function start(mode) {
+  // `items` su pitanja iz izazova. Bez njih let dobija svoja.
+  function start(mode, items = null) {
     flight++;
     Sound.play('click');
     if (mode === 'daily') {
@@ -311,11 +315,11 @@
     } else {
       session = Session.create({
         mode,
-        items: mode === 'classic' ? Rules.classicSet(chosen(), data.recent) : Rules.endlessQueue(QUESTIONS),
+        items: items ?? (mode === 'classic' ? Rules.classicSet(chosen(), data.recent) : Rules.endlessQueue(QUESTIONS)),
       });
     }
     // sa samo nekoliko omiljenih kategorija rekord bi bio prelak
-    session.ranked = mode !== 'classic' || chosen().length >= Rules.PER_GAME;
+    session.ranked = mode !== 'classic' || (items ? new Set(items.map(({ category }) => category.id)).size : chosen().length) >= Rules.PER_GAME;
 
     const earned = session.answers.filter((answer) => answer.points && questionById.has(answer.id)).map((answer) => questionById.get(answer.id).category.color);
     Scene.setBalloons([...Scene.startColors, ...earned]);
@@ -512,7 +516,9 @@
   function finish() {
     const record = session.ranked && Store.saveBest(data, session.mode, session.points);
     if (session.mode === 'classic') Store.saveRecent(data, session.answers.map((answer) => answer.id));
+    if (session.challenge) data.challenges = Challenge.add(data.challenges, Challenge.entry(session.challenge, session, today()));
     save();
+    if (session.challenge) sendDare(session.challenge).catch(() => {}); // ako ne uspe, šalje se kad se tabla otvori
     showResult(record);
     playResult([
       record && ['record', 1],
@@ -589,7 +595,9 @@
     const meters = Rules.altitudeFor(session.points);
     const known = answers.filter((answer) => questionById.has(answer.id));
     const place = Rules.ZONES[Rules.zoneIndexFor(meters)].name;
-    $('result-title').textContent = mode === 'daily' ? `Dnevni let #${number}` : mode === 'classic' ? 'Klasični let' : 'Beskrajni let';
+    $('result-title').textContent = mode === 'daily' ? `Dnevni let #${number}` : session.challenge ? 'Izazov' : mode === 'classic' ? 'Klasični let' : 'Beskrajni let';
+    $('result-challenge').hidden = mode !== 'classic' || !Cloud.ready;
+    $('result-challenge').textContent = session.challenge ? 'Tabla izazova' : 'Izazovi prijatelje';
     $('result-height').textContent = Rules.formatAltitude(meters);
     $('result-zone').textContent = mode === 'endless'
       ? `${place}, ${answers.length} ${Rules.plural(answers.length, 'pitanje', 'pitanja', 'pitanja')}`
@@ -633,9 +641,13 @@
     return prize ? ` Nov nivo ${now.level}: ${now.title}, +${coins(prize)}.` : '';
   }
 
-  async function share() {
+  function share() {
     Sound.play('click');
-    const text = Rules.shareText({ ...session, link: Rules.publicLink(location) });
+    return deliver(Rules.shareText({ ...session, link: Rules.publicLink(location) }), $('share-status'), 'Rezultat za deljenje');
+  }
+
+  // Na telefonu otvara deljenje, a na računaru kopira.
+  async function deliver(text, status, label) {
     const framed = window.self !== window.top;
     if (navigator.share && !framed && matchMedia('(pointer: coarse)').matches) {
       try {
@@ -645,7 +657,7 @@
         if (error.name === 'AbortError') return;
       }
     }
-    await copy(text, $('share-status'), 'Kopirano! Nalepi gde hoćeš.', 'Rezultat za deljenje');
+    await copy(text, status, 'Kopirano! Nalepi gde hoćeš.', label);
   }
 
   // Kad pregledač ne da da se kopira, tekst se prikaže da ga igrač kopira sam.
@@ -861,6 +873,208 @@
     $('stats-open').focus({ preventScroll: true });
   }
 
+  // --- Izazovi ---------------------------------------------------------------------------
+
+  // Šta je na tabli izazova: { step, id, from, results, items, note }
+  // step: list, loading, new, invite, board, error
+  let dare = null;
+
+  const played = (id) => data.challenges.find((one) => one.id === id);
+  const heightOf = (total) => Rules.formatAltitude(Rules.altitudeFor(total));
+  const dareLink = (id) => `${location.origin}${location.pathname}?izazov=${id}`;
+
+  function squares(answers) {
+    const box = make('span', 'dare__squares');
+    box.setAttribute('aria-hidden', true);
+    box.append(...answers.map((value) => {
+      const one = make('i', 'pip');
+      one.dataset.points = value;
+      return one;
+    }));
+    return box;
+  }
+
+  function drawDare() {
+    if (!dare) return;
+    const { step, results = [], note = '' } = dare;
+    const best = results[0];
+    const own = results.find((row) => row.own);
+    $('challenge-title').textContent = step === 'list' ? 'Moji izazovi' : 'Izazov';
+    $('challenge-text').textContent = {
+      list: 'Otvori izazov da vidiš ko je leteo i pošalješ link još nekom.',
+      new: `Tvoj let: ${session ? heightOf(session.points) : ''}. Napravi izazov i pošalji link, a prijatelji igraju istih 7 pitanja.`,
+      invite: best ? `${best.name} vodi sa ${heightOf(best.points)}${results.length > 1 ? `, a igralo je ${results.length}` : ''}. Možeš li više? Čeka te istih 7 pitanja.` : 'Čeka te 7 pitanja, istih za sve koji imaju link.',
+      board: !results.length ? 'Na tabli trenutno nema nikoga.' : own && results.length < 2 ? 'Za sada si ovde samo ti. Pošalji link prijateljima!' : '',
+    }[step] ?? '';
+    $('challenge-text').hidden = !$('challenge-text').textContent;
+    $('challenge-form').hidden = step !== 'new' && step !== 'invite';
+    $('challenge-go').textContent = step === 'new' ? 'Napravi izazov' : 'Prihvati izazov';
+    $('challenge-go').disabled = Boolean(dare.busy);
+    $('challenge-board').hidden = step !== 'board' && step !== 'list';
+    $('challenge-status').textContent = step === 'loading' ? 'Učitavam izazov…' : note;
+    $('challenge-buttons').hidden = step !== 'board' && step !== 'error';
+    $('challenge-send').hidden = step !== 'board';
+    $('challenge-refresh').textContent = step === 'error' ? 'Probaj ponovo' : 'Osveži tablu';
+    $('challenge-refresh').hidden = Boolean(dare.gone);
+    $('challenge-remove').hidden = step !== 'board' || !own;
+    $('challenge-note').textContent = step === 'new' || step === 'invite' ? 'Nadimak i rezultat vidi svako ko ima link. Ne upisuj puno ime i prezime.' : '';
+    if (step === 'board') {
+      $('challenge-board').replaceChildren(...results.map((row) => {
+        const line = make('li', row.own ? 'dare__row is-own' : 'dare__row');
+        line.append(make('span', 'dare__place', `${row.place}.`), make('strong', 'dare__name', row.own ? `${row.name} (ti)` : row.name), make('span', 'dare__far', heightOf(row.points)), squares(row.answers));
+        return line;
+      }));
+    } else if (step === 'list') {
+      $('challenge-board').replaceChildren(...[...data.challenges].reverse().map((one) => {
+        const line = make('li');
+        const button = make('button', 'dare__row dare__open');
+        const ago = today() - one.day;
+        button.type = 'button';
+        button.append(make('strong', 'dare__name', ago < 1 ? 'Danas' : ago === 1 ? 'Juče' : `Pre ${daysText(ago)}`), make('span', 'dare__far', heightOf(one.points)), squares(one.answers));
+        button.addEventListener('click', () => { Sound.play('click'); openDare(one.id, 'list'); });
+        line.append(button);
+        return line;
+      }));
+    }
+  }
+
+  // Menja tablu samo ako je igrač još na istom izazovu.
+  function setDare(mine, changes) {
+    if (dare !== mine) return false;
+    Object.assign(dare, changes);
+    drawDare();
+    return true;
+  }
+
+  async function sendDare(id) {
+    const one = played(id);
+    if (!one || one.sent) return;
+    await Cloud.sendResult(id, { name: data.name, points: one.points, answers: one.answers });
+    data.challenges = data.challenges.map((other) => (other.id === id ? { ...other, sent: true } : other));
+    save();
+  }
+
+  function showDare(next) {
+    dare = next;
+    $('challenge-name').value = data.name;
+    show('challenge');
+    drawDare();
+    $('challenge').scrollTop = 0;
+  }
+
+  // Tabla za onoga ko je već igrao, a poziv za onoga ko nije.
+  async function openDare(id, from) {
+    showDare({ step: 'loading', id, from });
+    $('challenge-close').focus({ preventScroll: true });
+    const mine = dare;
+    try {
+      let unsent = false;
+      await sendDare(id).catch(() => { unsent = true; });
+      const found = await Cloud.getChallenge(id);
+      if (!found) {
+        setDare(mine, { step: 'error', gone: true, note: 'Ovog izazova nema. Proveri da li je link ceo.' });
+        return;
+      }
+      const results = Challenge.board(found.results, found.me);
+      if (played(id) || results.some(({ own }) => own)) {
+        setDare(mine, { step: 'board', results, note: unsent ? 'Tvoj rezultat još nije poslat. Probaj „Osveži tablu”.' : '' });
+        return;
+      }
+      const items = Challenge.itemsFor(found.questions);
+      if (!items) setDare(mine, { step: 'error', note: 'Izazov je iz druge verzije igre. Osveži stranicu, pa probaj ponovo.' });
+      else if (setDare(mine, { step: 'invite', results, items })) $(data.name ? 'challenge-go' : 'challenge-name').focus({ preventScroll: true });
+    } catch {
+      setDare(mine, { step: 'error', note: 'Izazov ne može da se učita. Proveri internet, pa probaj ponovo.' });
+    }
+  }
+
+  async function makeDare() {
+    const mine = dare;
+    const { answers } = session;
+    const id = Challenge.makeId();
+    const one = { ...Challenge.entry(id, session, today()), sent: true };
+    const flown = session;
+    setDare(mine, { busy: true, note: 'Pravim izazov…' });
+    try {
+      await Cloud.createChallenge(id, answers.map((answer) => answer.id), { name: data.name, points: one.points, answers: one.answers });
+      flown.challenge = id;
+      data.challenges = Challenge.add(data.challenges, one);
+      save();
+      if (dare === mine) openDare(id, 'result');
+    } catch {
+      setDare(mine, { busy: false, note: 'Izazov nije napravljen. Proveri internet, pa probaj ponovo.' });
+    }
+  }
+
+  function submitDare(event) {
+    event.preventDefault();
+    if (!dare || dare.busy) return;
+    Sound.play('click');
+    const name = Challenge.cleanName($('challenge-name').value);
+    if (!name) {
+      setDare(dare, { note: 'Upiši nadimak, da te prijatelji prepoznaju.' });
+      $('challenge-name').focus();
+      return;
+    }
+    data.name = name;
+    save();
+    if (dare.step === 'new') makeDare();
+    else {
+      const { id, items } = dare;
+      start('classic', items);
+      session.challenge = id;
+    }
+  }
+
+  function closeDare() {
+    Sound.play('click');
+    const { from } = dare;
+    if (from === 'list') showDare({ step: 'list', from: 'pick' });
+    else if (from === 'pick') { dare = null; openPick(); }
+    else if (from === 'result' && session) {
+      dare = null;
+      show('result');
+      $('result-challenge').textContent = session.challenge ? 'Tabla izazova' : 'Izazovi prijatelje';
+      $('result-challenge').focus({ preventScroll: true });
+    } else goHome();
+  }
+
+  $('result-challenge').addEventListener('click', () => {
+    if (tooSoon()) return;
+    Sound.play('click');
+    if (session.challenge) openDare(session.challenge, 'result');
+    else {
+      showDare({ step: 'new', from: 'result' });
+      $(data.name ? 'challenge-go' : 'challenge-name').focus({ preventScroll: true });
+    }
+  });
+  $('pick-challenges').addEventListener('click', () => {
+    Sound.play('click');
+    showDare({ step: 'list', from: 'pick' });
+    $('challenge-close').focus({ preventScroll: true });
+  });
+  $('challenge-form').addEventListener('submit', submitDare);
+  $('challenge-close').addEventListener('click', closeDare);
+  $('challenge-refresh').addEventListener('click', () => { Sound.play('click'); openDare(dare.id, dare.from); });
+  $('challenge-send').addEventListener('click', () => {
+    Sound.play('click');
+    const height = heightOf(played(dare.id)?.points ?? dare.results.find(({ own }) => own).points);
+    deliver(Challenge.inviteText(height, dareLink(dare.id)), $('challenge-status'), 'Link za izazov');
+  });
+  $('challenge-remove').addEventListener('click', async () => {
+    Sound.play('click');
+    const mine = dare;
+    setDare(mine, { note: 'Brišem…' });
+    try {
+      await Cloud.removeResult(mine.id);
+      if (dare !== mine) return;
+      await openDare(mine.id, mine.from); // ostali se pomeraju za mesto
+      if (dare?.id === mine.id) setDare(dare, { note: 'Tvoj rezultat je obrisan sa table.' });
+    } catch {
+      setDare(mine, { note: 'Nije obrisano. Proveri internet, pa probaj ponovo.' });
+    }
+  });
+
   // --- Nalog -----------------------------------------------------------------------------
 
   let accountNote = ''; // poruka o poslednjem kliku, dok se stanje ne promeni
@@ -1021,13 +1235,14 @@
     else if (view === 'pick' && key === 'Enter' && !event.target.closest('#pick header, #pick-all, #pick-go')) {
       event.preventDefault();
       if (picked.size) takePicked();
-    } else if (key === 'Escape' && (session || view === 'garage' || view === 'stats' || view === 'pick' || view === 'tasks' || view === 'account')) {
+    } else if (key === 'Escape' && (session || view === 'garage' || view === 'stats' || view === 'pick' || view === 'tasks' || view === 'account' || view === 'challenge')) {
       event.preventDefault(); // inače bi isti pritisak odmah i zatvorio prozor
       if (view === 'garage') closeGarage();
       else if (view === 'stats') closeStats();
       else if (view === 'pick') closePick();
       else if (view === 'tasks') closeTasks();
       else if (view === 'account') closeAccount();
+      else if (view === 'challenge') closeDare();
       else if (view === 'result') goHome();
       else leave();
     }
@@ -1049,6 +1264,7 @@
   drawHome();
   show('home');
   if (Cloud.ready && data.cloud) account.open();
+  if (Cloud.ready && Challenge.idFrom(location.search)) openDare(Challenge.idFrom(location.search), 'home');
   setInterval(() => {
     if (!$('home').hidden) drawHome();
     if (!$('tasks').hidden) tickTasks();

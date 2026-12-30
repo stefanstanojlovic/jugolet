@@ -1,8 +1,8 @@
 rules_version = '2';
 
-// Svako čita, menja i briše samo svoj zapis. Sve ostalo je zabranjeno.
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Napredak: svako čita, menja i briše samo svoj zapis.
     match /igraci/{uid} {
       allow get, delete: if request.auth != null && request.auth.uid == uid;
       allow create, update: if request.auth != null && request.auth.uid == uid
@@ -10,6 +10,34 @@ service cloud.firestore {
         && request.resource.data.data is string && request.resource.data.data.size() < 100000
         && request.resource.data.ops is list && request.resource.data.ops.size() <= 20
         && request.resource.data.updated == request.time;
+    }
+
+    // Izazov vidi svako ko ima link, ali spisak svih izazova ne vidi niko. Posle pravljenja se ne menja.
+    match /izazovi/{id} {
+      allow get: if true;
+      allow create: if request.auth != null && id.matches('^[A-Za-z0-9]{10}$')
+        && request.resource.data.keys().hasOnly(['pitanja', 'kad'])
+        && request.resource.data.pitanja is list && request.resource.data.pitanja.size() == 7
+        && request.resource.data.pitanja.join(',').size() < 500
+        && request.resource.data.pitanja.join(',').matches('^[a-z0-9-]+(,[a-z0-9-]+)*$')
+        && request.resource.data.kad == request.time;
+
+      // Svako upisuje samo svoj rezultat, i to jednom. Poeni moraju da budu zbir odgovora.
+      match /rezultati/{uid} {
+        allow get: if true;
+        allow list: if request.query.limit <= 50;
+        allow delete: if request.auth != null && request.auth.uid == uid;
+        allow create: if request.auth != null && request.auth.uid == uid
+          && existsAfter(/databases/$(database)/documents/izazovi/$(id))
+          && request.resource.data.keys().hasOnly(['ime', 'poeni', 'odgovori', 'kad'])
+          && request.resource.data.ime is string && request.resource.data.ime.size() > 0 && request.resource.data.ime.size() <= 32
+          && request.resource.data.odgovori is list && request.resource.data.odgovori.size() == 7
+          && request.resource.data.odgovori.toSet().difference([0, 4, 8, 16, 32, 64, 100].toSet()).size() == 0
+          && request.resource.data.poeni == request.resource.data.odgovori[0] + request.resource.data.odgovori[1]
+            + request.resource.data.odgovori[2] + request.resource.data.odgovori[3] + request.resource.data.odgovori[4]
+            + request.resource.data.odgovori[5] + request.resource.data.odgovori[6]
+          && request.resource.data.kad == request.time;
+      }
     }
   }
 }

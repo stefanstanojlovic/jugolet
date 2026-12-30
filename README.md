@@ -64,6 +64,7 @@ Igrač može da se prijavi preko Google naloga, pa mu je napredak isti na svim u
 
 - `js/account.js` spaja napredak sa uređaja i sa servera. Na server ide samo razlika od poslednjeg slanja, pa se ništa ne sabira dvaput.
 - `js/cloud.js` je veza sa Firebase. Podešavanja projekta su u `CONFIG`, a dok je tu `null`, igra ne nudi nalog.
+- `js/challenge.js` su izazovi prijatelja: nadimak, link i tabla. Svaki izazov je zapis u kolekciji `izazovi`, a rezultati su u njegovoj potkolekciji `rezultati`. Igrači su prijavljeni anonimno, odvojeno od Google naloga, i svako upisuje samo svoj rezultat, i to jednom.
 - `firestore.rules` su pravila pristupa. Posle svake izmene moraju ručno da se objave u Firebase konzoli.
 - `privatnost.html` kaže igračima šta se čuva. Menja se kad se promeni i ono što se čuva.
 

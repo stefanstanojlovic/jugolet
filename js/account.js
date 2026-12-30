@@ -40,6 +40,8 @@ const Account = (() => {
     out.badges = union(remote.badges, local.badges);
     out.recent = choose(remote.recent, local.recent, from.recent);
     out.skipped = choose(remote.skipped, local.skipped, from.skipped);
+    out.name = choose(remote.name, local.name, from.name) || local.name;
+    out.challenges = Challenge.merge(remote.challenges, local.challenges);
     out.sound = local.sound; // zvuk je stvar uređaja
     for (const { id } of Garage.SHELVES) {
       const item = choose(remote.using[id], local.using[id], from.using[id]) ?? local.using[id];

@@ -17,6 +17,8 @@ const Store = (() => {
     stats: Stats.fresh(),
     badges: [], // id osvojenih bedževa
     tasks: { day: 0, values: {} }, // napredak u zadacima tog dana, po id zadatka
+    name: '', // nadimak na tabli izazova
+    challenges: [], // odigrani izazovi, vidi js/challenge.js
     cloud: null, // veza sa nalogom, vidi js/account.js
   });
 
@@ -48,6 +50,9 @@ const Store = (() => {
       const values = Object.entries(saved.tasks.values ?? {}).filter(([, value]) => Number.isFinite(value) && value > 0);
       data.tasks = { day: saved.tasks.day, values: Object.fromEntries(values) };
     }
+
+    data.name = Challenge.cleanName(saved.name);
+    data.challenges = Challenge.read(saved.challenges);
 
     if (typeof saved.cloud?.uid === 'string') {
       const { uid, base, pending } = saved.cloud;
