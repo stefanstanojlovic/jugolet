@@ -1,0 +1,69 @@
+# Jugolet
+
+Igra pogađanja na srpskom, u pregledaču. Jugić vezan za balone leti u visinu, a diže ga svaki odgovor: što bi ga više ljudi reklo, to je let viši. Uzor je [Skyclimb](https://skyclimb.io/), a kod, crteži, zvuk i pitanja su napravljeni od nule.
+
+Glavna verzija je za računar. Na telefonu i tabletu igra ima svoj raspored.
+
+## Pravila
+
+Jedan let ima 7 pitanja, po jedno iz svake kategorije. Za svako ima 25 sekundi i jedan odgovor.
+
+| Odgovor | Poeni |
+| --- | --- |
+| 1. mesto na tabli | 100 |
+| od 2. do 4. mesta | 64 |
+| od 5. do 9. mesta | 32 |
+| nije na tabli, ali se čuje | 16 |
+| retko ko bi to rekao | 8 |
+| nema ga na spisku, a igrač ga pošalje dvaput | 4 |
+| bez odgovora | 0 |
+
+Savršen let je 700 poena, odnosno 14 km.
+
+- **Dnevni let** je isti za sve i menja se u ponoć po beogradskom vremenu.
+- **Klasični let** se igra koliko god puta hoćeš.
+- **Beskrajni let** traje dok ne puknu tri balona ili dok jugić ne stigne do Meseca. Odgovor kojeg nema na spisku se tu ne prima.
+
+Table sa odgovorima su procena autora, a ne rezultat ankete. Tako piše i u igri.
+
+## Pokretanje
+
+Potreban je samo [Node.js](https://nodejs.org/), bez ikakvih dodatnih paketa.
+
+```sh
+node tools/server.js
+```
+
+Igra je onda na <http://localhost:4173>. Nema pripreme ni prevođenja koda: na server se postavljaju `index.html`, `css` i `js`, takvi kakvi su.
+
+## Testovi
+
+```sh
+node --test
+```
+
+Proveravaju pitanja, prepoznavanje odgovora, pravila, tok leta i čuvanje rezultata.
+
+## Dodavanje pitanja
+
+Svaka kategorija je jedan fajl u `js/questions`, a oblik pitanja je opisan na vrhu fajla `js/questions/index.js`.
+
+1. Dodaj pitanje na kraj kategorije. Na tabli mora da bude tačno 9 odgovora, od najčešćeg ka ređem.
+2. Ostale odgovore koji imaju smisla upiši u `mid` (16 poena) ili `low` (8 poena). Padeži, ćirilica i kvačice se rešavaju sami, a drugačiji nazivi se dodaju posle uspravne crte: `daljinski | daljinac`.
+3. Pokreni testove. Oni javljaju ako se neki odgovor ponavlja ili ako na tabli nije tačno 9 odgovora.
+
+Dnevni let ide redom kroz spisak, pa nova pitanja mogu da promene i današnji let. Zato je izmene najbolje objaviti odmah posle ponoći.
+
+## Gde je šta
+
+| Fajl | Čemu služi |
+| --- | --- |
+| `js/questions/` | pitanja i odgovori, po kategorijama |
+| `js/match.js` | prepoznaje ukucan odgovor |
+| `js/rules.js` | poeni, visina, zone, izbor pitanja, tekst za deljenje |
+| `js/session.js` | tok jednog leta |
+| `js/store.js` | rezultati i niz dana, sačuvani u pregledaču |
+| `js/sprites.js`, `js/world.js`, `js/scene.js` | crtanje jugića, pejzaža i leta |
+| `js/sound.js` | zvuk |
+| `js/game.js` | spaja sve sa stranicom |
+| `css/style.css` | izgled, prvo za računar, pa za telefone na dnu fajla |
