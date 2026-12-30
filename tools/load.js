@@ -5,7 +5,7 @@ const vm = require('node:vm');
 
 const root = join(__dirname, '..');
 const html = readFileSync(join(root, 'index.html'), 'utf8');
-const files = [...html.matchAll(/<script src="([^"]+)"/g)]
+const files = [...html.matchAll(/<script src="([^"?]+)/g)]
   .map((match) => match[1])
   .filter((file) => file.startsWith('js/questions/') || ['js/match.js', 'js/rules.js', 'js/session.js', 'js/garage.js', 'js/stats.js', 'js/levels.js', 'js/ranks.js', 'js/badges.js', 'js/tasks.js', 'js/store.js', 'js/account.js', 'js/sprites.js'].includes(file));
 
