@@ -59,6 +59,15 @@
     return element;
   }
 
+  // Bedž sa crtežom, imenom i tekstom ispod.
+  function medal({ id, name }, text, own = true) {
+    const item = make('li', own ? 'medal' : 'medal is-locked');
+    const words = make('div');
+    words.append(make('strong', '', name), make('span', '', withCar(text)));
+    item.append(Sprites.badge(id), words);
+    return item;
+  }
+
   // --- Koji deo stranice se vidi ------------------------------------------------
 
   function show(view) {
@@ -283,6 +292,7 @@
       Stats.add(data.stats, session, (question) => questionById.get(question)?.category.id);
     }
     if (session.mode === 'daily') session.reward = Store.saveDaily(data, session.number, session.answers, outcome.over);
+    if (outcome.over) session.badges = Badges.earn(data, session);
     if (outcome.over || session.mode === 'daily') Store.save(data);
 
     input.blur();
@@ -440,6 +450,9 @@
     $('result-pay').textContent = `+${coins(session.earned ?? 0)}`;
     $('result-reward').hidden = !session.reward;
     $('result-reward').textContent = `+${coins(session.reward ?? 0)} za niz od ${daysText(data.streak.days)}!`;
+    const won = session.badges ?? [];
+    $('result-badges').hidden = !won.length;
+    $('result-badges').replaceChildren(...won.map((one) => medal({ ...one, name: `Novi bedž: ${one.name}` }, one.note)));
     $('again').textContent = mode === 'daily' ? 'Klasični let' : 'Još jedan let';
     $('share-status').textContent = '';
     reports = [];
@@ -449,7 +462,7 @@
     $('result').scrollTop = 0;
     if (mode === 'daily' && !Scene.moving) Scene.jumpTo(meters);
     $('again').focus({ preventScroll: true });
-    $('live').textContent = withCar(`Kraj leta. {Auto} je stigao do ${Rules.formatAltitude(meters)}.${session.earned ? ` Zarada je ${coins(session.earned)}.` : ''}${session.reward ? ` Nagrada za niz je ${coins(session.reward)}.` : ''}`);
+    $('live').textContent = withCar(`Kraj leta. {Auto} je stigao do ${Rules.formatAltitude(meters)}.${session.earned ? ` Zarada je ${coins(session.earned)}.` : ''}${session.reward ? ` Nagrada za niz je ${coins(session.reward)}.` : ''}${won.map(({ name }) => ` Novi bedž: ${name}.`).join('')}`);
   }
 
   async function share() {
@@ -621,6 +634,10 @@
       return row;
     });
     $('stats-categories').replaceChildren(...(named.length ? named : [make('div', 'stats__wait', 'Odigraj još koji let, pa će se videti najbolja i najslabija.')]));
+
+    const has = ({ id }) => data.badges.includes(id);
+    $('badges-count').textContent = `${Badges.LIST.filter(has).length} od ${Badges.LIST.length}`;
+    $('badges').replaceChildren(...Badges.LIST.map((one) => medal(one, has(one) ? one.note : one.how, has(one))));
   }
 
   function openStats() {

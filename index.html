@@ -105,6 +105,8 @@
         <h3 class="slip__label">Kategorije</h3>
         <dl class="stats__categories" id="stats-categories"></dl>
       </div>
+      <h3 class="slip__label">Bedževi <span id="badges-count"></span></h3>
+      <ul class="medals" id="badges"></ul>
     </section>
 
     <form class="board question" id="question" novalidate hidden>
@@ -152,6 +154,7 @@
         <button class="button button--quiet" id="menu" type="button">Meni</button>
       </div>
       <p class="slip__copy" id="share-status" role="status"></p>
+      <ul class="medals medals--new" id="result-badges" hidden></ul>
       <h3 class="slip__label">Tvoji odgovori</h3>
       <ol class="slip__list" id="answers"></ol>
       <p class="slip__small">Otvori pitanje za celu tablu. Redosled je procena autora, nije anketa.</p>
@@ -208,6 +211,7 @@
 <script src="js/session.js"></script>
 <script src="js/garage.js"></script>
 <script src="js/stats.js"></script>
+<script src="js/badges.js"></script>
 <script src="js/store.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/sprites.js"></script>

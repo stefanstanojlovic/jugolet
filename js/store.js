@@ -14,6 +14,7 @@ const Store = (() => {
     owned: [], // id svega što je kupljeno u garaži
     using: {}, // šta je na autu, po polici
     stats: Stats.fresh(),
+    badges: [], // id osvojenih bedževa
   });
 
   // Prima i pokvaren ili nepotpun zapis, i uvek vraća ispravan.
@@ -39,7 +40,8 @@ const Store = (() => {
     if (Array.isArray(recent)) data.recent = recent.filter((id) => typeof id === 'string').slice(-RECENT);
     if (typeof sound === 'boolean') data.sound = sound;
 
-    const { coins, money, owned, using } = saved;
+    const { coins, money, owned, using, badges } = saved;
+    if (Array.isArray(badges)) data.badges = [...new Set(badges.filter((id) => typeof id === 'string'))];
     if (Array.isArray(owned)) data.owned = [...new Set(owned.filter((id) => typeof id === 'string'))];
     for (const { id } of Garage.SHELVES) if (typeof using?.[id] === 'string') data.using[id] = using[id];
     if (Number.isFinite(coins)) data.coins = Math.max(0, Math.floor(coins));
