@@ -58,6 +58,10 @@ node --test
 
 Proveravaju pitanja, prepoznavanje odgovora, pravila, tok leta, garažu i čuvanje rezultata.
 
+## Doba dana i godine
+
+Selo i nebo prate sat i datum na uređaju igrača (`js/season.js`). Pejzaž je u `js/world.js` nacrtan kao leto, a ostala godišnja doba mu menjaju boje. Za probu dodaj vreme u adresu, na primer `http://localhost:4173/?vreme=2026-12-31T22:00`. To radi samo lokalno.
+
 ## Nalog
 
 Igrač može da se prijavi preko Google naloga, pa mu je napredak isti na svim uređajima. Prijavu i podatke drži Firebase, u kolekciji `igraci`, po jedan zapis za svakog. Bez prijave se sve čuva samo u pregledaču.

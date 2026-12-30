@@ -36,6 +36,10 @@ const Scene = (() => {
   let scale = 2;
   let calm = false; // korisnik je u sistemu tražio manje animacija
   let layers;
+  let now = { season: 'summer', part: 'day' }; // doba godine i dana, iz js/season.js
+  let readClock = () => new Date();
+  let nextLook = 0; // kad se sledeći put gleda na sat
+  let shaded = new Map(); // slojevi zatamnjeni za sadašnje doba dana
   let art;
 
   let step = 0;
@@ -76,7 +80,7 @@ const Scene = (() => {
       Object.defineProperty(layers, name, {
         configurable: true,
         get() {
-          const value = make(own);
+          const value = make(own, now.season);
           Object.defineProperty(layers, name, { value });
           return value;
         },
@@ -86,8 +90,7 @@ const Scene = (() => {
     later('peaks', World.snowPeaks);
     later('sea', World.cloudSea);
     later('moon', (own) => Sprites.moon(64, own));
-    layers.sky = World.sky();
-    layers.sky.pattern = g.createPattern(layers.sky.canvas, 'repeat-x');
+    paintSky();
 
     // oblaci razbacani po visini: [od, do, koliko, veličina, brzina, boje]
     const clouds = [];
@@ -133,6 +136,44 @@ const Scene = (() => {
     art.carCanvas = document.createElement('canvas');
     art.land = continents(random);
     dress();
+  }
+
+  function paintSky() {
+    layers.sky = World.sky(now);
+    layers.sky.pattern = g.createPattern(layers.sky.canvas, 'repeat-x');
+  }
+
+  // Svetlo koje pada na sve ispod oluje. Danju ga nema, pa boje ostaju kakve jesu.
+  const LIGHT = { dawn: '#ffe2dc', dusk: '#f2aca4', night: '#4c5ca2' };
+  const isNight = () => now.part === 'night';
+
+  function shade(source, near = 0) { // `near` je koliko je blizu oluje, gde doba dana više ne važi
+    if (!LIGHT[now.part]) return source;
+    if (!shaded.has(source)) {
+      const copy = document.createElement('canvas');
+      copy.width = source.width;
+      copy.height = source.height;
+      const c = copy.getContext('2d');
+      c.drawImage(source, 0, 0);
+      c.globalCompositeOperation = 'multiply';
+      c.fillStyle = Sprites.mix(LIGHT[now.part], '#a3a4cf', near);
+      c.fillRect(0, 0, copy.width, copy.height);
+      c.globalCompositeOperation = 'destination-in'; // providno ostaje providno
+      c.drawImage(source, 0, 0);
+      shaded.set(source, copy);
+    }
+    return shaded.get(source);
+  }
+
+  // Smrkne se i dok je igra otvorena. Godišnje doba se menja tek kad se ponovo otvori.
+  function checkClock() {
+    if (time < nextLook || trip) return;
+    nextLook = time + 20;
+    const { part } = Season.at(readClock());
+    if (part === now.part) return;
+    now = { ...now, part };
+    shaded = new Map();
+    paintSky();
   }
 
   // Auto i baloni u izgledu koji je izabran u garaži.
@@ -228,9 +269,9 @@ const Scene = (() => {
     for (let at = from; at < W; at += canvasTile.width) g.drawImage(canvasTile, at, Math.round(y));
   }
 
-  // sloj koji je na zemlji bio `lift` piksela iznad puta
+  // sloj koji je na zemlji bio `lift` piksela iznad puta; oni sa `from` su iznad oblaka, gde je uvek zalazak
   const layer = ({ canvas: c, rise }, depth, lift, from = 0) =>
-    tile(c, drift * depth, carY() - lift - rise + (step - from) * depth);
+    tile(from ? c : shade(c), drift * depth, carY() - lift - rise + (step - from) * depth);
 
   function drawSky() {
     const { pattern, top } = layers.sky;
@@ -243,9 +284,10 @@ const Scene = (() => {
   }
 
   function drawStars() {
-    if (step < 3150) return;
+    const low = isNight() && step < 2000;
+    if (step < 3150 && !low) return;
     for (const star of art.stars) {
-      if (step < star.from) continue;
+      if (step < star.from && !low) continue;
       const x = Math.round((((star.x * W - drift * 0.03) % W) + W) % W);
       const y = Math.round((star.y * H * 1.1 + step * 0.05) % H);
       const dim = !calm && Math.sin(time * 1.7 + star.phase) < -0.75;
@@ -254,6 +296,19 @@ const Scene = (() => {
       if (star.big && !dim) {
         g.fillRect(x - 1, y, 3, 1);
         g.fillRect(x, y - 1, 1, 3);
+      }
+    }
+  }
+
+  // Mlad mesec iznad sela. Onaj pravi, do kog se leti, tek čeka.
+  function drawCrescent() {
+    if (!isNight() || step > 2000) return;
+    const x = Math.round(W * (isWide() ? 0.57 : 0.88));
+    const y = Math.round(H * (isWide() ? 0.2 : 0.7) + step * 0.05);
+    g.fillStyle = '#fff3c4';
+    for (let dy = -9; dy <= 9; dy++) {
+      for (let dx = -9; dx <= 9; dx++) {
+        if (dx * dx + dy * dy <= 84 && (dx - 5) ** 2 + (dy + 3) ** 2 > 70) g.fillRect(x + dx, y + dy, 1, 1);
       }
     }
   }
@@ -278,7 +333,7 @@ const Scene = (() => {
       if (y > H || y + cloud.canvas.height < 0) continue;
       const lane = W + cloud.canvas.width + 40;
       const x = (((cloud.x * lane - (drift + time * cloud.drift) * cloud.depth) % lane) + lane) % lane - cloud.canvas.width - 10;
-      g.drawImage(cloud.canvas, Math.round(x), Math.round(y));
+      g.drawImage(cloud.step < 2000 ? shade(cloud.canvas, smooth(1350, 1800, cloud.step)) : cloud.canvas, Math.round(x), Math.round(y));
     }
   }
 
@@ -288,7 +343,7 @@ const Scene = (() => {
     const seen = (y, size) => y > -size && y < H + size;
 
     let y = at(345, 0.7);
-    if (seen(y, 40)) {
+    if (seen(y, 40) && !isNight()) {
       for (let i = 0; i < 5; i++) {
         const x = W * 0.85 - ((time * 9 + i * 13) % (W + 90)) + 40;
         const bird = art.birds[Math.floor(time * 4 + i * 0.7) % 2];
@@ -296,9 +351,9 @@ const Scene = (() => {
       }
     }
     y = at(760, 0.75);
-    if (seen(y, 40)) g.drawImage(art.paraglider, Math.round(W * 0.16 + Math.sin(time * 0.4) * 10), y - 30 + Math.round(Math.sin(time * 0.7) * 3));
+    if (seen(y, 40) && !isNight() && now.season !== 'winter') g.drawImage(shade(art.paraglider), Math.round(W * 0.16 + Math.sin(time * 0.4) * 10), y - 30 + Math.round(Math.sin(time * 0.7) * 3));
     y = at(1130, 0.62);
-    if (seen(y, 60)) g.drawImage(art.hotAir, Math.round(W * (isWide() ? 0.4 : 0.74) + Math.sin(time * 0.25) * 6), y - 30 + Math.round(Math.sin(time * 0.5) * 2));
+    if (seen(y, 60)) g.drawImage(shade(art.hotAir), Math.round(W * (isWide() ? 0.4 : 0.74) + Math.sin(time * 0.25) * 6), y - 30 + Math.round(Math.sin(time * 0.5) * 2));
 
     y = at(3130, 0.85);
     if (seen(y, 40)) {
@@ -386,7 +441,29 @@ const Scene = (() => {
     context.putImageData(image, 0, 0);
   }
 
+  // Šta pada sa neba: zimi sneg sve do vrha oluje, a u jesen i proleće lišće i latice oko sela.
+  const FALLING = {
+    winter: { until: 2400, area: 700, colors: ['#ffffff', '#ffffff', '#dfeaf8'], fall: 20, sway: 5 },
+    autumn: { until: 260, area: 9000, colors: ['#e8742f', '#f2b53c', '#b5502c'], fall: 13, sway: 11 },
+    spring: { until: 260, area: 9000, colors: ['#ffd3e2', '#ffffff', '#f9bcd4'], fall: 10, sway: 11 },
+  };
+
+  function drawFalling() {
+    const kind = FALLING[now.season];
+    if (!kind) return;
+    const count = Math.round((W * H * (1 - smooth(kind.until - 110, kind.until, step))) / kind.area);
+    const moment = calm ? 0 : time;
+    for (let i = 0; i < count; i++) {
+      const y = ((i * 97 + moment * kind.fall * (1 + (i % 4) * 0.25) + step * 1.1) % (H + 12)) - 6;
+      const x = (((i * 53.7 - moment * 5 + Math.sin(moment * 0.9 + i) * kind.sway) % W) + W) % W;
+      const size = kind.area > 5000 || i % 4 === 0 ? 2 : 1;
+      g.fillStyle = kind.colors[i % kind.colors.length];
+      g.fillRect(Math.round(x), Math.round(y), size, kind.area > 5000 ? 1 : size);
+    }
+  }
+
   function drawRain() {
+    if (now.season === 'winter') return; // tada i iz oluje pada sneg
     const force = smooth(1840, 2010, step) * (1 - smooth(2290, 2400, step));
     if (force <= 0) return;
     g.fillStyle = '#b9c6ec';
@@ -463,7 +540,7 @@ const Scene = (() => {
       strings.push([x, y - sprite.knotX + sprite.knotY]);
       drawn.push([sprite, x - sprite.knotX, y - sprite.knotX, y]);
     });
-    g.fillStyle = inside() ? '#453a55' : step > 5000 ? '#8f86ad' : step > 3300 || (step > 1900 && step < 2400) ? '#d8d2ea' : '#453a55';
+    g.fillStyle = inside() ? '#453a55' : isNight() && step < 1900 ? '#d8d2ea' : step > 5000 ? '#8f86ad' : step > 3300 || (step > 1900 && step < 2400) ? '#d8d2ea' : '#453a55';
     for (const [x, y] of strings) {
       const steps = Math.max(1, roofY - y);
       for (let i = 0; i <= steps; i++) {
@@ -481,7 +558,7 @@ const Scene = (() => {
     const jitter = shake > 0 ? Math.round(Math.sin(time * 70) * 1.2) : 0;
     const x = carX() - car.width / 2 + jitter;
     const y = Math.round(carY() - car.bottom + bob);
-    const lampsOn = !inside() && step > 1880 && (step < 2420 || step > 3250);
+    const lampsOn = !inside() && ((isNight() && step < 2420) || (step > 1880 && (step < 2420 || step > 3250)));
 
     // farovi osvetljavaju mrak ispred, sve slabije što je dalje
     if (lampsOn) {
@@ -645,12 +722,16 @@ const Scene = (() => {
   function drawOutside() {
     drawSky();
     drawStars();
+    drawCrescent();
     const deckTop = carY() - (DECK - step);
     if (deckTop <= 0) {
       layer(layers.mountains, 0.13, 6);
       drawClouds(0, 0.5);
       if (step < 1500) layer(layers.fields, 0.22, -2);
-      if (step < 620) layer(layers.village, 0.6, 4);
+      if (step < 620) {
+        layer(layers.village, 0.6, 4);
+        if (isNight() || now.part === 'dusk') tile(layers.village.lamps, drift * 0.6, carY() - 4 - layers.village.rise + step * 0.6);
+      }
       if (step < 460) layer(layers.road, 1, 0);
     } else {
       drawSun();
@@ -669,6 +750,7 @@ const Scene = (() => {
     drawSights();
     if (step > 1300 && step < 3000) tile(layers.storm.canvas, drift, deckTop - layers.storm.rise);
     drawClouds(0.7, 1);
+    drawFalling();
     drawSpeedLines();
     drawPuffs(false);
     drawCar();
@@ -689,6 +771,7 @@ const Scene = (() => {
 
   function update(dt) {
     time += dt;
+    checkClock();
     shutter = Math.max(0, shutter - dt * 2);
     for (const balloon of balloons) {
       balloon.age += dt;
@@ -771,6 +854,8 @@ const Scene = (() => {
     calm = Boolean(options.calm);
     look = options.look;
     onTick = options.onTick ?? onTick;
+    readClock = options.clock ?? readClock;
+    now = Season.at(readClock());
     resize();
     prepare();
     anchor = wheelsAt(stage) / H;

@@ -1261,7 +1261,7 @@
 
   // Prvo se prikažu putokazi, pa se crta pejzaž.
   requestAnimationFrame(() => setTimeout(() => {
-    Scene.start($('scene'), { calm: matchMedia('(prefers-reduced-motion: reduce)').matches, onTick: follow, look: Garage.look(data) });
+    Scene.start($('scene'), { calm: matchMedia('(prefers-reduced-motion: reduce)').matches, onTick: follow, look: Garage.look(data), clock: Season.clock(location) });
     measure();
   }));
   document.fonts?.ready.then(measure);

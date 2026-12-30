@@ -30,6 +30,41 @@ const World = (() => {
     };
   }
 
+  // --- Godišnja doba ------------------------------------------------------------
+  //
+  // Pejzaž je nacrtan kao leto, a ostala doba mu samo menjaju boje.
+
+  const clamp = (v) => Math.min(1, Math.max(0, v));
+  const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const light = ([r, g, b]) => (r * 0.3 + g * 0.59 + b * 0.11) / 255;
+  const isGreen = ([r, g, b]) => g >= r * 0.98 && g > b * 1.03;
+  const isCrop = ([r, g, b]) => r > b * 1.12 && r < g * 1.6; // žito, zemlja i pesak, ali ne crveni krovovi
+
+  // `top` je najsvetlija boja snega: što je dalje, to je plavlji, da se brda razlikuju.
+  const snow = (top) => (hex) => {
+    const c = rgb(hex);
+    return isGreen(c) || isCrop(c) ? mix('#7490b6', top, clamp((light(c) - 0.36) / 0.4)) : hex;
+  };
+  const rust = (strength) => (hex) => {
+    const c = rgb(hex);
+    if (!isGreen(c)) return hex;
+    const l = light(c);
+    return mix(hex, l < 0.55 ? mix('#7d4a2a', '#cf8436', clamp((l - 0.3) / 0.25)) : mix('#cf8436', '#ecd273', clamp((l - 0.55) / 0.25)), strength);
+  };
+  const fresh = (hex) => {
+    const c = rgb(hex);
+    if (isGreen(c)) return mix(hex, '#b4ee62', 0.22);
+    return isCrop(c) && c[1] > c[0] * 0.75 && c[2] < 130 ? mix('#5fae45', '#b4e86e', clamp((light(c) - 0.5) / 0.35)) : hex; // žito je još zeleno
+  };
+  const same = (hex) => hex;
+
+  const LOOKS = {
+    summer: { grass: same, fields: same, woods: same, leaves: [['#a6dd5e', '#5fae45', '#38803f'], ['#bfe368', '#7cbb48', '#4d8f40'], ['#7fcf6a', '#3f9a50', '#2a7046']], poplar: ['#8fd05a', '#4f9f48', '#2f7443'] },
+    spring: { grass: fresh, fields: fresh, woods: fresh, leaves: [['#fff4f8', '#f9bcd4', '#d98aae'], ['#d2f07a', '#8fcf52', '#5a9f46'], ['#ffffff', '#f6dfe6', '#cfaebc']], poplar: ['#c2ec70', '#7fc24e', '#4a8f45'] },
+    autumn: { grass: rust(0.5), fields: rust(0.7), woods: rust(0.6), leaves: [['#ffd45e', '#e89a35', '#b5652b'], ['#ff9f55', '#d9612f', '#9c3d2a'], ['#e6d75c', '#b7a53d', '#7d7230']], poplar: ['#ffe06a', '#e3ac3a', '#a8742c'] },
+    winter: { grass: snow('#ffffff'), fields: snow('#e3ecf7'), woods: snow('#d3e0f0'), leaves: [['#ffffff', '#d3e0f0', '#8fa7c6'], ['#f6faff', '#c2d2e7', '#7f98ba'], ['#ffffff', '#dbe6f3', '#98aecb']], poplar: ['#ffffff', '#c8d7ea', '#839cbd'] },
+  };
+
   // --- Nebo -------------------------------------------------------------------
 
   const SKY = [
@@ -40,8 +75,18 @@ const World = (() => {
   ];
   const SKY_TOP = 5700;
 
-  function sky() {
-    const color = shades(SKY, 16);
+  // Do oluje nebo prati doba dana. Iznad oblaka je uvek isto: zalazak, pa svemir.
+  const LOW = 1760;
+  const LOW_SKY = {
+    dawn: [[-200, '#ffc9a0'], [30, '#ffdcb8'], [150, '#ffc9c4'], [300, '#d9b7de'], [700, '#8fb4e6'], [1150, '#5f9cda'], [1500, '#7eaedb'], [1760, '#8c9fc6']],
+    dusk: [[-200, '#ffa45c'], [30, '#ffbd70'], [150, '#ff9c7c'], [300, '#dd7a9a'], [700, '#8a62ab'], [1150, '#5a5299'], [1500, '#5f5c98'], [1760, '#6a6699']],
+    night: [[-200, '#3a4a86'], [30, '#33427e'], [150, '#27346c'], [300, '#1c275a'], [700, '#141d48'], [1150, '#111940'], [1500, '#1c2350'], [1760, '#343763']],
+  };
+
+  function sky({ season, part } = { season: 'summer', part: 'day' }) {
+    const pale = season === 'winter' && part === 'day' ? 0.35 : 0;
+    const low = (LOW_SKY[part] ?? SKY.filter(([at]) => at <= LOW)).map(([at, tone]) => [at, pale ? mix(tone, '#dbe6f2', pale * clamp(1 - at / 1500)) : tone]);
+    const color = shades([...low, ...SKY.filter(([at]) => at > LOW)], 16);
     const s = surface(4, SKY_TOP + 400);
     for (let y = 0; y < s.height; y++) for (let x = 0; x < 4; x++) s.dot(x, y, color(SKY_TOP - y, x, y));
     return { canvas: s.done(), top: SKY_TOP };
@@ -49,7 +94,7 @@ const World = (() => {
 
   // --- Put i selo ---------------------------------------------------------------
 
-  function road(random) {
+  function road(random, season = 'summer') {
     const width = 384;
     const rise = 9;
     const s = surface(width, 170, { wrap: true });
@@ -60,29 +105,35 @@ const World = (() => {
     for (let x = 0; x < width; x++) if (random() < 0.45) s.dot(x, 0, '#a9e066').dot(x, 1, '#8fd052');
     for (let x = 0; x < width; x += 1) if (random() < 0.4) s.clear(x, 0, 1, 1);
 
+    const { grass: tone } = LOOKS[season];
+    s.recolor(tone);
+
     // asfalt sa ivicama, isprekidanom linijom i ponekom rupom
     const top = rise - 6;
     for (let x = 0; x < width; x++) {
-      s.dot(x, top, '#4d9a3e').dot(x, top + 1, '#a5a0b4');
+      s.dot(x, top, tone('#4d9a3e')).dot(x, top + 1, '#a5a0b4');
       for (let y = 2; y < 17; y++) s.dot(x, top + y, y < 4 ? '#8d889e' : (x * 7 + y * 13) % 31 === 0 ? '#8d889e' : '#767189');
-      s.dot(x, top + 17, '#5d5870').dot(x, top + 18, '#4a4560').dot(x, top + 19, '#38803a');
+      s.dot(x, top + 17, '#5d5870').dot(x, top + 18, '#4a4560').dot(x, top + 19, tone('#38803a'));
       if (x % 48 < 26) s.rect(x, top + 13, 1, 2, '#fff6dc');
     }
     for (const x of [92, 214, 331]) s.disc(x, top + 9, 2, '#5d5870').row(top + 9, x - 5, x + 5, '#5d5870').row(top + 8, x - 3, x + 3, '#4a4560');
 
-    // bulke, bele rade i busenje
-    for (let i = 0; i < 46; i++) {
+    // bulke, bele rade i busenje, a u jesen opalo lišće
+    for (let i = 0; i < (season === 'winter' ? 0 : 46); i++) {
       const x = Math.floor(random() * width);
       const y = rise + 18 + Math.floor(random() * 60);
       const kind = random();
-      if (kind < 0.35) s.rect(x, y, 2, 2, '#ff4b3a').dot(x, y + 2, '#2f7434');
+      if (season === 'autumn') s.rect(x, y, 2, 1, ['#e8742f', '#f2b53c', '#b5502c'][i % 3]).dot(x + 1, y + 1, '#8a4a2a');
+      else if (kind < 0.35) s.rect(x, y, 2, 2, '#ff4b3a').dot(x, y + 2, '#2f7434');
       else if (kind < 0.6) s.dot(x, y, '#ffffff').dot(x - 1, y + 1, '#ffffff').dot(x + 1, y + 1, '#ffffff').dot(x, y + 1, '#ffd23f').dot(x, y + 2, '#ffffff');
       else s.line(x, y + 3, x - 1, y, '#a9e066').line(x + 1, y + 3, x + 2, y, '#a9e066').dot(x, y + 3, '#2f7434');
     }
     return { canvas: s.done(), rise };
   }
 
-  function village(random) {
+  function village(random, season = 'summer') {
+    const { grass, leaves, poplar } = LOOKS[season];
+    const winter = season === 'winter';
     const width = 512;
     const rise = 74;
     const s = surface(width, rise + 110, { wrap: true });
@@ -93,21 +144,26 @@ const World = (() => {
       for (let y = top; y < s.height; y++) s.dot(x, y, y === top ? '#c4ea7c' : meadow(y - top, x, y));
     }
     const ground = (x) => Math.round(rise - 8 + roll(x));
-    const canvas = s.done();
+    const canvas = s.recolor(grass).done();
     const g = canvas.getContext('2d');
+    const lamps = surface(width, rise + 110, { wrap: true }); // osvetljeni prozori, za noć
     const put = (sprite, x, sink = 1) => g.drawImage(sprite, Math.round(x - sprite.width / 2), ground(x) - sprite.height + sink);
 
-    const leaves = [['#a6dd5e', '#5fae45', '#38803f'], ['#bfe368', '#7cbb48', '#4d8f40'], ['#7fcf6a', '#3f9a50', '#2a7046']];
     const tree = (size) => Sprites.roundTree(size, leaves[Math.floor(random() * leaves.length)], random);
     for (const [x, size] of [[14, 24], [96, 28], [122, 20], [248, 26], [330, 30], [352, 22], [470, 27], [494, 20]]) put(tree(size), x, 3);
-    for (const [x, height] of [[186, 58], [199, 66], [212, 54]]) put(Sprites.poplar(height, ['#8fd05a', '#4f9f48', '#2f7443'], random), x, 3);
-    put(Sprites.house('#fff3dc', '#d9573c', random), 56, 3);
-    put(Sprites.house('#ffe9c2', '#c8493a', random), 290, 3);
-    put(Sprites.house('#eaf4f2', '#e0693f', random), 428, 3);
-    put(Sprites.stork(), 154, 2);
-    for (const x of [226, 382, 396]) put(Sprites.haystack(), x, 2);
+    for (const [x, height] of [[186, 58], [199, 66], [212, 54]]) put(Sprites.poplar(height, poplar, random), x, 3);
+    for (const [x, wall, roof] of [[56, '#fff3dc', '#d9573c'], [290, '#ffe9c2', '#c8493a'], [428, '#eaf4f2', '#e0693f']]) {
+      const house = Sprites.house(wall, roof, random, winter);
+      put(house, x, 3);
+      for (const [wx, wy] of Sprites.windows) {
+        const [left, top] = [x - house.width / 2 + wx, ground(x) - house.height + 3 + wy];
+        lamps.rect(left, top, 5, 6, '#ffd978').rect(left, top, 5, 2, '#fff2b8').rect(left + 2, top, 1, 6, '#c98a3a');
+      }
+    }
+    put(Sprites.stork(season === 'spring' || season === 'summer'), 154, 2);
+    for (const x of [226, 382, 396]) put(Sprites.haystack(winter), x, 2);
     for (const x of [344, 362, 372, 132]) put(Sprites.sheep(), x, 9);
-    return { canvas, rise };
+    return { canvas, rise, lamps: lamps.done() };
   }
 
   // --- Njive i reka -------------------------------------------------------------
@@ -121,7 +177,7 @@ const World = (() => {
     { a: '#d9e06a', b: '#c2cb55', on: (x, y) => (x + y) % 4 === 0 }, // uljana repica
   ];
 
-  function fields(random) {
+  function fields(random, season = 'summer') {
     const width = 512;
     const rise = 88;
     const s = surface(width, rise + 330, { wrap: true });
@@ -201,6 +257,7 @@ const World = (() => {
       const y = rise - 26 + roll(x) + depth;
       s.disc(x, y, r, '#3c8745').disc(x - 0.4 * r, y - 0.5 * r, r * 0.45, '#6dbb57');
     }
+    s.recolor(LOOKS[season].fields);
     for (const [cx, depth, count] of [[110, 34, 7], [400, 58, 8], [170, 120, 6], [440, 190, 6]]) {
       const size = 2 + depth / 45;
       for (let i = 0; i < count; i++) {
@@ -214,7 +271,8 @@ const World = (() => {
 
   // --- Planine -------------------------------------------------------------------
 
-  function mountains(random) {
+  function mountains(random, season = 'summer') {
+    const lower = season === 'winter' ? 45 : 0; // zimi sneg silazi niže
     const width = 640;
     const rise = 176;
     const s = surface(width, rise + 210, { wrap: true });
@@ -223,10 +281,10 @@ const World = (() => {
     Sprites.range(s, [
       [60, 124, 88, 96], [18, 82, 52, 60], [196, 170, 112, 118], [150, 112, 60, 48], [252, 126, 58, 70],
       [338, 118, 84, 80], [462, 158, 104, 98], [512, 118, 48, 62], [414, 104, 50, 44], [580, 116, 78, 74],
-    ], rise + 6, rise - 100, far, random);
+    ], rise + 6, rise - 100 + lower, far, random);
     Sprites.range(s, [
       [122, 78, 74, 70], [92, 54, 40, 44], [274, 92, 82, 86], [318, 66, 44, 50], [398, 74, 66, 62], [530, 96, 86, 82], [566, 70, 44, 52], [634, 76, 70, 74],
-    ], rise + 6, rise - 66, near, random);
+    ], rise + 6, rise - 66 + lower, near, random);
 
     // šume na padinama
     const slopes = [
@@ -235,7 +293,9 @@ const World = (() => {
       { y: rise + 22, line: wave(width, [[2, 10, 5], [5, 5, 0.5]]), a: '#4c9166', b: '#38775a' },
       { y: rise + 70, line: wave(width, [[3, 9, 2], [6, 4, 3]]), a: '#4a9258', b: '#33704c' },
     ];
-    slopes.forEach(({ y: base, line, a, b }, i) => {
+    const { woods } = LOOKS[season];
+    slopes.forEach(({ y: base, line, ...tones }, i) => {
+      const [a, b] = [woods(tones.a), woods(tones.b)];
       const size = 5 + i * 2;
       for (let x = 0; x < width; x++) {
         const inTree = Math.abs((x % size) - (size >> 1));

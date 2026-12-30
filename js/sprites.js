@@ -91,6 +91,16 @@ const Sprites = (() => {
         }
         return s;
       },
+      // menja boje svega što je do sada nacrtano, na primer u sneg
+      recolor(change) {
+        const known = new Map([[0, 0]]);
+        for (let i = 0; i < px.length; i++) {
+          const old = px[i];
+          if (!known.has(old)) known.set(old, pack(change(toHex([old & 255, (old >> 8) & 255, (old >> 16) & 255]))));
+          px[i] = known.get(old);
+        }
+        return s;
+      },
       done() {
         const canvas = document.createElement('canvas');
         canvas.width = width;
@@ -543,7 +553,7 @@ const Sprites = (() => {
     return s.done();
   }
 
-  function house(wall, roof, random) {
+  function house(wall, roof, random, snow = false) {
     const s = surface(40, 34);
     const dark = mix(roof, '#2a1022', 0.35);
     s.rect(4, 17, 32, 16, wall).rect(29, 17, 7, 16, mix(wall, '#7a5a78', 0.3));
@@ -551,29 +561,35 @@ const Sprites = (() => {
       s.row(6 + i, 11 - i + 1, 28 + Math.round(i * 0.9), roof);
       if (i % 2) for (let x = 13 - i; x < 28 + i * 0.9; x += 3) s.dot(x, 6 + i, dark);
     }
+    if (snow) for (let i = 0; i < 9; i++) s.row(6 + i, 12 - i, 28 + Math.round(i * 0.9), i > 6 ? '#c9d9ec' : '#ffffff');
     s.row(17, 1, 38, dark);
-    s.rect(24, 1, 4, 8, '#b9674b').row(1, 23, 28, '#7d3f33');
+    s.rect(24, 1, 4, 8, '#b9674b').row(1, 23, 28, snow ? '#ffffff' : '#7d3f33');
     const shutter = random() > 0.5 ? '#3f7f5c' : '#3d6e94';
     for (const x of [8, 22]) s.rect(x, 21, 5, 6, '#5a86a0').row(21, x, x + 4, '#a7d3df').rect(x - 2, 21, 1, 6, shutter).rect(x + 6, 21, 1, 6, shutter);
     s.rect(15, 23, 5, 10, '#7a4a33').dot(18, 28, '#f1c55b');
     return s.done();
   }
 
-  function haystack() {
+  // Prozori kuće, na istom mestu kao gore, za noć kad u njima gori svetlo.
+  const WINDOWS = [[8, 21], [22, 21]];
+
+  function haystack(snow = false) {
     const s = surface(16, 18);
     for (let y = 0; y < 17; y++) {
       const half = y < 3 ? 1 : Math.min(7, 1 + Math.round((y - 2) * 0.75));
-      for (let x = 8 - half; x <= 7 + half; x++) s.dot(x, y + 1, (x * 5 + y * 3) % 7 === 0 ? '#a9762b' : x < 7 ? '#f0c766' : '#d5a142');
+      for (let x = 8 - half; x <= 7 + half; x++) s.dot(x, y + 1, snow && y < 7 ? (y > 5 ? '#c9d9ec' : '#ffffff') : (x * 5 + y * 3) % 7 === 0 ? '#a9762b' : x < 7 ? '#f0c766' : '#d5a142');
     }
     s.rect(7, 0, 1, 3, '#6b4430');
     return s.done();
   }
 
-  function stork() {
+  // Rode su tu od proleća do kraja leta. Posle ostaje prazno gnezdo.
+  function stork(home = true) {
     const s = surface(18, 62);
     s.rect(8, 16, 2, 46, '#6d5140').rect(9, 16, 1, 46, '#4e382f');
     for (let x = 2; x < 16; x++) s.dot(x, 14 + (x % 2), '#8a6a46').dot(x, 15, '#6d4f35');
     s.row(16, 4, 13, '#59402c');
+    if (!home) return s.done();
     s.rect(6, 6, 7, 4, '#ffffff').rect(5, 7, 3, 3, '#2f2b3a').rect(12, 2, 2, 5, '#ffffff').rect(12, 1, 3, 2, '#ffffff');
     s.row(3, 15, 17, '#ff6b3d').rect(8, 10, 1, 4, '#ff6b3d').rect(10, 10, 1, 4, '#ff6b3d').dot(13, 2, '#2f2b3a');
     return s.done();
@@ -897,7 +913,7 @@ const Sprites = (() => {
 
   return {
     mix, dither, surface, puff, pack,
-    cars, carBody, carWheel, balloon, puffOfSmoke, icon, cloud, range, roundTree, poplar, house, haystack, stork, sheep,
+    cars, carBody, carWheel, balloon, puffOfSmoke, icon, cloud, range, roundTree, poplar, house, windows: WINDOWS, haystack, stork, sheep,
     bird, paraglider, hotAirBalloon, plane, yeti, satellite, station, moon, parkingSign, text, badge, rank,
   };
 })();
