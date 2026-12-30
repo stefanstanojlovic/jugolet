@@ -297,9 +297,100 @@ const World = (() => {
     : d < 150 ? blend(['#c98db0', '#9a6da0', '#6d5188'], STORM, (d - 60) / 90)
       : blend(STORM, ['#8d8cb8', '#7473a4', '#5b5a8a'], (d - 430) / 180)), 6.2, random);
 
-  // More oblaka koje posle oluje ostaje ispod jugića.
+  // More oblaka koje posle oluje ostaje ispod auta.
   const cloudSea = (random) => cloudBank(512, 330, (d) => (d < 90 ? blend(SUNSET, ['#ffc9a8', '#ec94a0', '#b56fa5'], d / 90)
     : blend(['#ffc9a8', '#ec94a0', '#b56fa5'], ['#b07abf', '#8a5caf', '#67479a'], (d - 90) / 160)), 7, random);
 
-  return { sky, road, village, fields, mountains, snowPeaks, storm, cloudSea, wave };
+  // --- Garaža iznutra ---------------------------------------------------------------
+
+  const WALL = shades([[0, '#f1e8d2'], [80, '#e2d6bd'], [170, '#c4b59f'], [300, '#8d8079']], 16);
+  const OIL_PAINT = shades([[0, '#9dbfa6'], [90, '#86a993'], [180, '#6a8c7b'], [300, '#4a6660']], 16);
+  const CONCRETE = shades([[0, '#aaa5b2'], [90, '#938e9e'], [190, '#767186'], [320, '#565168']], 16);
+
+  // Cela slika odjednom: `floor` je linija na kojoj stoje točkovi, a `centre` sredina auta.
+  function garage(width, height, floor, centre) {
+    const s = surface(width, height);
+    const edge = floor - 9; // gde se zid spaja sa podom
+    const lamp = centre + 8;
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const far = Math.hypot((x - lamp) * 0.85, y - 18);
+        s.dot(x, y, (y >= edge ? CONCRETE : y > edge - 50 ? OIL_PAINT : WALL)(far, x, y));
+      }
+    }
+    // masna farba do pola zida, lajsna uz pod i spojevi u betonu
+    s.rect(0, edge - 50, width, 1, '#4d6a5e').rect(0, edge - 3, width, 2, '#5b5470').rect(0, edge - 1, width, 1, '#3c3650');
+    for (const y of [floor + 14, floor + 38]) s.rect(0, y, width, 1, '#6d687c');
+    for (let y = -2; y <= 2; y++) s.row(floor + 3 + y, centre - 30 + y * y * 2, centre + 26 - y * y * 3, '#5a556a'); // fleka od ulja
+
+    // lampa na kablu
+    s.rect(lamp, 0, 1, 12, '#3c3650').rect(lamp - 2, 11, 5, 2, '#2c5a47');
+    for (let y = 0; y < 6; y++) s.row(13 + y, lamp - 4 - y * 2, lamp + 4 + y * 2, y < 2 ? '#4f8d70' : '#3a7358');
+    s.row(19, lamp - 14, lamp + 14, '#24493a').rect(lamp - 5, 20, 11, 2, '#fff6cf').row(22, lamp - 3, lamp + 3, '#ffe89a');
+
+    // tabla sa alatom, levo
+    const board = { x: centre - 110, y: floor - 116 };
+    s.rect(board.x - 2, board.y - 2, 70, 46, '#6f4a30').rect(board.x, board.y, 66, 42, '#c08c55').rect(board.x, board.y + 40, 66, 2, '#a06f41');
+    for (let y = 4; y < 40; y += 6) for (let x = 4; x < 66; x += 6) s.dot(board.x + x, board.y + y, '#8f6239');
+    const tool = (x, y, w, h, color) => s.rect(board.x + x, board.y + y, w, h, color);
+    [22, 18, 14].forEach((h, i) => { // viljuškasti ključevi
+      const x = 6 + i * 7;
+      tool(x, 8, 2, h, '#dfe3ec');
+      tool(x + 1, 8, 1, h, '#8f97ad');
+      for (const y of [5, 7 + h]) tool(x - 1, y, 4, 4, '#dfe3ec');
+      tool(x, 5, 2, 2, '#c08c55');
+      tool(x, 9 + h, 2, 2, '#c08c55');
+    });
+    tool(30, 12, 2, 24, '#7a4a2a'); // čekić
+    tool(26, 7, 10, 5, '#8f97ad');
+    tool(26, 7, 10, 1, '#dfe3ec');
+    [['#e2413a', 40], ['#f3c13a', 46]].forEach(([color, x]) => { // odvrtke
+      tool(x, 6, 3, 9, color);
+      tool(x + 1, 15, 1, 11, '#dfe3ec');
+    });
+    for (let i = 0; i < 9; i++) tool(53 + Math.round(i * 0.5), 8 + i * 3, 8 - Math.floor(i / 2), 3, '#dfe3ec'); // testera
+    tool(52, 6, 10, 4, '#7a4a2a');
+    for (let i = 0; i < 9; i++) tool(52 + Math.round(i * 0.5), 10 + i * 3, 1, 1, '#8f97ad');
+
+    // gume, naslagane za zimu
+    for (let i = 0; i < 3; i++) {
+      const [x, y] = [centre - 112 + (i % 2) * 2, floor - 14 - i * 9];
+      s.rect(x + 1, y, 34, 9, '#262231').rect(x, y + 1, 36, 7, '#35313f').rect(x + 2, y + 1, 32, 1, '#5b5670');
+      for (let t = 2; t < 34; t += 3) s.rect(x + t, y + 4, 1, 3, '#1d1927');
+    }
+
+    // police sa zimnicom i limenkama, desno
+    const shelf = (y, count) => {
+      s.rect(centre + 46, y, 104, 3, '#9a653c').rect(centre + 46, y + 3, 104, 1, '#5f3b25');
+      for (const x of [54, 138]) s.rect(centre + x, y + 4, 2, 6, '#5f3b25');
+      return (item) => { for (let i = 0; i < count; i++) item(centre + 50 + i * 12, y, i); };
+    };
+    shelf(floor - 96, 8)((x, y, i) => { // tegle: ajvar, krastavčići, džem, paprika
+      const [color, light] = [['#c93a2a', '#ea6b4c'], ['#7d9f3f', '#a9c565'], ['#5f2f5c', '#8b4f86'], ['#e0a32e', '#f7cd68']][[0, 0, 1, 2, 0, 3, 1, 2][i]];
+      s.rect(x, y - 11, 9, 11, color).rect(x + 1, y - 9, 2, 7, light).rect(x, y - 13, 9, 3, i % 3 ? '#d9dde8' : '#d8524a').rect(x + 3, y - 7, 5, 4, '#fff6dc');
+    });
+    shelf(floor - 66, 5)((x, y, i) => { // limenke farbe i kanta ulja
+      if (i > 3) return;
+      const color = ['#3f8fd2', '#e2413a', '#f3c13a', '#58b368'][i];
+      s.rect(x, y - 10, 10, 10, '#b9bfce').rect(x + 7, y - 10, 3, 10, '#8f97ad').rect(x, y - 11, 10, 2, color).rect(x + 2, y - 9, 2, 3 + ((i * 5) % 4), color);
+    });
+    s.rect(centre + 102, floor - 82, 26, 16, '#7a4a2a').rect(centre + 103, floor - 81, 24, 14, '#a86a3c'); // tranzistor
+    s.rect(centre + 105, floor - 79, 11, 10, '#3c3650').rect(centre + 118, floor - 79, 7, 3, '#fff6dc').rect(centre + 118, floor - 74, 3, 3, '#e8c25a').rect(centre + 123, floor - 74, 2, 3, '#e8c25a');
+    for (let y = 0; y < 10; y += 2) for (let x = (y / 2) % 2; x < 11; x += 2) s.dot(centre + 105 + x, floor - 79 + y, '#7a739a');
+    s.line(centre + 126, floor - 83, centre + 136, floor - 95, '#dfe3ec');
+
+    // gajba, kanister i metla
+    const crate = { x: centre + 58, y: floor - 21 };
+    for (let i = 0; i < 4; i++) s.rect(crate.x + 4 + i * 7, crate.y - 6, 3, 7, '#2f7a4c').rect(crate.x + 4 + i * 7, crate.y - 7, 3, 2, '#e8c25a');
+    s.rect(crate.x, crate.y, 32, 17, '#e39a35').rect(crate.x, crate.y + 14, 32, 3, '#b06f23').rect(crate.x, crate.y, 32, 1, '#ffc667');
+    for (const y of [4, 9]) s.rect(crate.x + 3, crate.y + y, 26, 2, '#8a521c');
+    s.rect(centre + 100, floor - 23, 16, 20, '#b32f2b').rect(centre + 100, floor - 23, 13, 18, '#dc4a3d').rect(centre + 103, floor - 26, 8, 3, '#b32f2b').rect(centre + 105, floor - 25, 4, 2, '#8f8a99');
+    s.line(centre + 102, floor - 20, centre + 110, floor - 8, '#b32f2b').line(centre + 110, floor - 20, centre + 102, floor - 8, '#b32f2b');
+    s.line(centre + 130, floor - 10, centre + 138, floor - 58, '#9a653c').line(centre + 131, floor - 10, centre + 139, floor - 58, '#5f3b25');
+    for (let i = 0; i < 9; i++) s.rect(centre + 125 + i, floor - 12 + (i % 2), 1, 9, i % 3 ? '#e3bd62' : '#b98f3c');
+    s.rect(centre + 125, floor - 12, 9, 2, '#c8372d');
+    return s.done();
+  }
+
+  return { sky, road, village, fields, mountains, snowPeaks, storm, cloudSea, garage, wave };
 })();

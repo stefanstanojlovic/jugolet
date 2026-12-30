@@ -15,12 +15,12 @@
 
   const COMMENTS = {
     100: ['Prvo što svima padne na pamet.', 'Gas do daske!', 'Pun pogodak, bolje ne može.', 'Baloni su oduševljeni.'],
-    64: ['Odličan odgovor, jugić vuče.', 'Malo fali do pete.', 'Skoro na samom vrhu table.'],
+    64: ['Odličan odgovor, golf vuče.', 'Malo fali do pete.', 'Skoro na samom vrhu table.'],
     32: ['Na tabli je, ide se dalje.', 'Solidno, motor prede.', 'Može i brže, ali leti se.'],
     16: ['Nije na tabli, ali ima smisla.', 'Baloni vuku, motor se nećka.', 'Čulo se i to, ali ređe.'],
-    8: ['Retko ko bi se toga setio.', 'Originalno. Malo previše.', 'Jugić se jedva pomerio.'],
+    8: ['Retko ko bi se toga setio.', 'Originalno. Malo previše.', 'Golf se jedva pomerio.'],
     4: ['Hrabro, ali usamljeno.', 'Ovo je samo tvoje.'],
-    0: ['Motor je stao, baloni čekaju.', 'Jugić je zakašljao i stao.'],
+    0: ['Motor je stao, baloni čekaju.', 'Golf je zakašljao i stao.'],
   };
 
   const data = Store.load();
@@ -31,11 +31,12 @@
   let session = null;
   let flight = 0; // broj leta; sve što još čeka za neki raniji let se odbacuje
   let clock = null; // { ready, end } dok sat radi, inače null
-  let zone = 0; // do koje zone je jugić stigao u ovom letu
+  let zone = 0; // do koje zone je auto stigao u ovom letu
   let shownAt = 0; // kad je prikazan sadašnji deo stranice
 
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const dinars = (n) => `${Rules.withDots(n)} din`;
   const points = (n) => `${n} ${Rules.plural(n, 'poen', 'poena', 'poena')}`;
   const today = () => Rules.dailyNumber(Rules.belgradeNow().day);
 
@@ -57,7 +58,7 @@
   function show(view) {
     if (app.dataset.view !== view) shownAt = performance.now();
     app.dataset.view = view;
-    for (const id of ['home', 'question', 'verdict', 'result']) $(id).hidden = id !== view;
+    for (const id of ['home', 'garage', 'question', 'verdict', 'result']) $(id).hidden = id !== view;
     $('tag').hidden = view !== 'flight';
     if (view !== 'flight' && view !== 'verdict') $('zone').hidden = true;
     const playing = view === 'question' || view === 'flight' || view === 'verdict';
@@ -87,14 +88,17 @@
       const best = data.best[mode];
       $(`${mode}-far`).textContent = best ? Rules.formatAltitude(Rules.altitudeFor(best)) : '';
     }
+    $('garage-sum').textContent = data.money ? dinars(data.money) : 'Doteraj auto';
     const days = Store.streakOn(data, number);
     $('streak').textContent = `Niz: ${days} ${Rules.plural(days, 'dan', 'dana', 'dana')}`;
   }
 
-  // Stub putokaza se spušta tačno do trave.
-  function plantSigns() {
-    const { y, scale } = Scene.carSpot;
-    $('ways').style.setProperty('--pole', `${Math.max(0, y - 3 * scale - $('ways').getBoundingClientRect().top)}px`);
+  // Ono što CSS ne može sam da izmeri: dokle je trava, a dokle auto u letu i u
+  // garaži. Stubovi putokaza se spuštaju do trave, a table staju tačno ispod auta.
+  function measure() {
+    const grass = Scene.wheelsAt('home') - 3 * Scene.scale;
+    const sizes = { grass, pole: Math.max(0, grass - $('ways').getBoundingClientRect().top), car: Scene.wheelsAt('play') + 14, floor: Scene.wheelsAt('garage') + 14 };
+    for (const [name, size] of Object.entries(sizes)) app.style.setProperty(`--${name}`, `${size}px`);
   }
 
   function goHome() {
@@ -105,7 +109,7 @@
     drawHome();
     Scene.setBalloons(Scene.startColors);
     Scene.fall();
-    requestAnimationFrame(plantSigns);
+    requestAnimationFrame(measure);
   }
 
   // --- Brojač visine i kockice za pitanja -------------------------------------------
@@ -265,16 +269,15 @@
     const { category } = Session.current(session);
     stopClock();
     const outcome = Session.answer(session, accepted);
-    if (session.mode === 'daily') {
-      Store.saveDaily(data, session.number, session.answers, outcome.over);
-      Store.save(data);
-    }
+    // dinari i dnevni let se pamte odmah, pa se ne gube ni ako se stranica zatvori pre rezultata
+    if (outcome.over) session.earned = Garage.earn(data, outcome.to);
+    if (session.mode === 'daily') Store.saveDaily(data, session.number, session.answers, outcome.over);
+    if (outcome.over || session.mode === 'daily') Store.save(data);
 
     input.blur();
     drawPips();
     $('tag-answer').textContent = outcome.label ?? 'Bez odgovora';
     $('tag-points').textContent = outcome.points ? `+${outcome.points}` : '';
-    app.style.setProperty('--car', `${Scene.playSpot + 14}px`);
     show('flight');
 
     if (outcome.points) {
@@ -340,7 +343,7 @@
     show('verdict');
     $('next').focus({ preventScroll: true });
     Sound.play(outcome.points);
-    $('live').textContent = `${gear}, ${points(outcome.points)}. Jugić je na ${height}.`;
+    $('live').textContent = `${gear}, ${points(outcome.points)}. Golf je na ${height}.`;
   }
 
   function next() {
@@ -391,6 +394,8 @@
       ? `${place}, ${answers.length} ${Rules.plural(answers.length, 'pitanje', 'pitanja', 'pitanja')}`
       : `${place}, ${session.points} od 700 poena`;
     $('result-record').hidden = !record;
+    $('result-pay').hidden = !session.earned; // kad se gotov dnevni let ponovo otvori, dinari su već u garaži
+    $('result-pay').textContent = `+${dinars(session.earned ?? 0)}`;
     $('again').textContent = mode === 'daily' ? 'Klasični let' : 'Još jedan let';
     $('share-status').textContent = '';
     $('answers').replaceChildren(...known.map(answerRow));
@@ -398,7 +403,7 @@
     $('result').scrollTop = 0;
     if (mode === 'daily' && !Scene.moving) Scene.jumpTo(meters);
     $('again').focus({ preventScroll: true });
-    $('live').textContent = `Kraj leta. Jugić je stigao do ${Rules.formatAltitude(meters)}.`;
+    $('live').textContent = `Kraj leta. Golf je stigao do ${Rules.formatAltitude(meters)}.${session.earned ? ` Zarada je ${dinars(session.earned)}.` : ''}`;
   }
 
   async function share() {
@@ -425,6 +430,94 @@
     }
   }
 
+  // --- Garaža ----------------------------------------------------------------------------
+
+  const wares = []; // { shelf, item, button, price } za sve na policama
+  let tried = null; // komad koji se gleda na autu
+  let enteredFrom = 'home';
+
+  function buildShelves() {
+    for (const shelf of Garage.SHELVES) {
+      const list = make('ul', 'shelf');
+      for (const item of shelf.items) {
+        const button = make('button', 'ware');
+        const price = make('span', 'ware__price');
+        button.type = 'button';
+        button.append(Sprites.icon(shelf.id, item), price);
+        button.addEventListener('click', () => tryOn(ware));
+        const ware = { shelf, item, button, price };
+        wares.push(ware);
+        const place = make('li');
+        place.append(button);
+        list.append(place);
+      }
+      $('shelves').append(make('h3', 'shelf__name', shelf.name), list);
+    }
+  }
+
+  function drawGarage() {
+    for (const { shelf, item, button, price } of wares) {
+      const own = Garage.owns(data, item);
+      const used = item === Garage.inUse(data, shelf);
+      price.textContent = own ? (used ? 'na autu' : 'tvoje') : Rules.withDots(item.price);
+      button.setAttribute('aria-label', `${item.name}, ${own ? price.textContent : `${item.price} ${Rules.plural(item.price, 'dinar', 'dinara', 'dinara')}`}`);
+      button.setAttribute('aria-pressed', item === tried.item);
+      button.classList.toggle('is-locked', !own);
+      button.classList.toggle('is-used', used);
+    }
+    const { item } = tried;
+    const missing = item.price - data.money;
+    $('garage-money').textContent = dinars(data.money);
+    $('ware-name').textContent = item.name;
+    $('ware-note').textContent = item.note;
+    $('buy').hidden = Garage.owns(data, item);
+    $('buy').disabled = missing > 0;
+    $('buy').textContent = missing > 0 ? `Fali još ${dinars(missing)}` : `Kupi za ${dinars(item.price)}`;
+  }
+
+  // Klik na robu: svoje odmah ide na auto, a tuđe se samo isproba.
+  function tryOn(ware) {
+    tried = ware;
+    if (Garage.owns(data, ware.item)) {
+      Garage.use(data, ware.shelf, ware.item);
+      Store.save(data);
+    }
+    Scene.setLook({ ...Garage.look(data), [ware.shelf.id]: ware.item }, true);
+    Sound.play('click');
+    drawGarage();
+  }
+
+  function buy() {
+    if (!Garage.buy(data, tried.shelf, tried.item)) return;
+    Store.save(data);
+    Sound.play('buy');
+    drawGarage();
+    tried.button.focus({ preventScroll: true }); // dugme za kupovinu je upravo nestalo
+    $('live').textContent = `Kupljeno: ${tried.item.name}. Imaš još ${dinars(data.money)}.`;
+  }
+
+  function openGarage() {
+    Sound.play('click');
+    enteredFrom = app.dataset.view;
+    tried = wares.find(({ shelf, item }) => item === Garage.inUse(data, shelf));
+    show('garage');
+    drawGarage();
+    $('shelves').scrollTop = 0;
+    tried.button.focus({ preventScroll: true });
+  }
+
+  function closeGarage() {
+    Sound.play('click');
+    Scene.setLook(Garage.look(data)); // što nije kupljeno, ostaje na polici
+    if (enteredFrom === 'result') {
+      show('result');
+      $('result-garage').focus({ preventScroll: true });
+    } else {
+      goHome();
+      $('garage-open').focus({ preventScroll: true });
+    }
+  }
+
   // --- Dugmad ----------------------------------------------------------------------------
 
   function setSound(on) {
@@ -438,7 +531,7 @@
       return finish();
     }
     if (session.mode === 'daily') return goHome(); // dnevni let je sačuvan i nastavlja se
-    $('leave-note').textContent = `Jugić je na ${Rules.formatAltitude(Rules.altitudeFor(session.points))}. Ovaj let neće biti sačuvan.`;
+    $('leave-note').textContent = `Golf je na ${Rules.formatAltitude(Rules.altitudeFor(session.points))}. Ovaj let neće biti sačuvan.`;
     $('leave').returnValue = 'no';
     $('leave').showModal();
     $('stay').focus();
@@ -454,6 +547,10 @@
   $('again').addEventListener('click', () => tooSoon() || start(session.mode === 'daily' ? 'classic' : session.mode));
   $('share').addEventListener('click', share);
   $('menu').addEventListener('click', goHome);
+  $('garage-open').addEventListener('click', openGarage);
+  $('result-garage').addEventListener('click', openGarage);
+  $('garage-close').addEventListener('click', closeGarage);
+  $('buy').addEventListener('click', buy);
   $('quit').addEventListener('click', leave);
   $('leave').addEventListener('close', () => $('leave').returnValue === 'yes' && goHome());
   $('how').addEventListener('click', () => {
@@ -478,9 +575,10 @@
     if (view === 'flight' && (key === 'Enter' || key === ' ')) Scene.hurry();
     // kucanje uvek ide u polje, i kad je pre toga kliknuto negde sa strane
     else if (view === 'question' && key.length === 1 && key !== ' ' && document.activeElement !== input) input.focus();
-    else if (key === 'Escape' && session) {
+    else if (key === 'Escape' && (session || view === 'garage')) {
       event.preventDefault(); // inače bi isti pritisak odmah i zatvorio prozor
-      if (view === 'result') goHome();
+      if (view === 'garage') closeGarage();
+      else if (view === 'result') goHome();
       else leave();
     }
   });
@@ -496,15 +594,16 @@
   Matcher.learnWords(QUESTIONS);
   setSound(data.sound);
   buildOdometer();
+  buildShelves();
   drawHome();
   show('home');
   setInterval(() => !$('home').hidden && drawHome(), 1000);
-  addEventListener('resize', () => requestAnimationFrame(plantSigns));
+  addEventListener('resize', () => requestAnimationFrame(measure));
 
   // Prvo se prikažu putokazi, pa se crta pejzaž.
   requestAnimationFrame(() => setTimeout(() => {
-    Scene.start($('scene'), { calm: matchMedia('(prefers-reduced-motion: reduce)').matches, onTick: follow });
-    plantSigns();
+    Scene.start($('scene'), { calm: matchMedia('(prefers-reduced-motion: reduce)').matches, onTick: follow, look: Garage.look(data) });
+    measure();
   }));
-  document.fonts?.ready.then(plantSigns);
+  document.fonts?.ready.then(measure);
 })();

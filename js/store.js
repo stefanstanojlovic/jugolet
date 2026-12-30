@@ -1,4 +1,4 @@
-// Rezultati, niz dana i podešavanja, sačuvani u pregledaču.
+// Rezultati, niz dana, garaža i podešavanja, sačuvani u pregledaču.
 // Kad čuvanje nije dozvoljeno, sve radi dok je stranica otvorena.
 const Store = (() => {
   const KEY = 'jugolet:v1';
@@ -10,6 +10,9 @@ const Store = (() => {
     streak: { days: 0, last: 0 }, // poslednji završen dnevni let, po broju
     recent: [],
     sound: true,
+    money: 0, // dinari
+    owned: [], // id svega što je kupljeno u garaži
+    using: {}, // šta je na autu, po polici
   });
 
   // Prima i pokvaren ili nepotpun zapis, i uvek vraća ispravan.
@@ -32,6 +35,13 @@ const Store = (() => {
     if (Number.isInteger(streak?.days) && Number.isInteger(streak?.last)) data.streak = { days: streak.days, last: streak.last };
     if (Array.isArray(recent)) data.recent = recent.filter((id) => typeof id === 'string').slice(-RECENT);
     if (typeof sound === 'boolean') data.sound = sound;
+
+    const { money, owned, using } = saved;
+    if (Array.isArray(owned)) data.owned = [...new Set(owned.filter((id) => typeof id === 'string'))];
+    for (const { id } of Garage.SHELVES) if (typeof using?.[id] === 'string') data.using[id] = using[id];
+    if (Number.isFinite(money)) data.money = Math.max(0, Math.floor(money));
+    // ko je igrao pre nego što je garaža otvorena, dobija dinare za svoje rekorde
+    else for (const points of Object.values(data.best)) Garage.earn(data, Rules.altitudeFor(points));
     return data;
   }
 

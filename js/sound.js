@@ -60,7 +60,7 @@ const Sound = (() => {
     source.start(start);
   }
 
-  // Jugić vergla: niz kratkih, dubokih udaraca koji se ubrzavaju.
+  // Motor vergla: niz kratkih, dubokih udaraca koji se ubrzavaju.
   function engine(seconds, from, to) {
     let at = 0;
     while (at < seconds) {
@@ -71,7 +71,7 @@ const Sound = (() => {
     }
   }
 
-  const notes = (list, gap, options) => list.forEach((from, i) => tone({ from, at: i * gap, ...options }));
+  const notes = (list, gap, { at = 0, ...options }) => list.forEach((from, i) => tone({ from, at: at + i * gap, ...options }));
 
   const effects = {
     click: () => tone({ from: 420, to: 620, length: 0.06, loud: 0.3 }),
@@ -97,6 +97,10 @@ const Sound = (() => {
     8: () => tone({ from: 330, length: 0.18, loud: 0.3 }),
     4: () => notes([294, 277], 0.12, { length: 0.16, loud: 0.3 }),
     0: () => notes([247, 208, 165], 0.13, { length: 0.2, loud: 0.3 }),
+    buy: () => {
+      noise({ from: 5200, to: 3200, length: 0.07, loud: 0.5, sharp: 2 });
+      notes([1175, 1568, 1976], 0.055, { at: 0.05, length: 0.24, type: 'triangle', loud: 0.5 });
+    },
     record: () => notes([523, 659, 784, 1047, 784, 1047, 1319], 0.1, { length: 0.22, loud: 0.42 }),
   };
 

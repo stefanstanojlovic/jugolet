@@ -7,9 +7,20 @@ const root = join(__dirname, '..');
 const html = readFileSync(join(root, 'index.html'), 'utf8');
 const files = [...html.matchAll(/<script src="([^"]+)"/g)]
   .map((match) => match[1])
-  .filter((file) => file.startsWith('js/questions/') || ['js/match.js', 'js/rules.js', 'js/session.js', 'js/store.js'].includes(file));
+  .filter((file) => file.startsWith('js/questions/') || ['js/match.js', 'js/rules.js', 'js/session.js', 'js/garage.js', 'js/store.js', 'js/sprites.js'].includes(file));
 
-const context = vm.createContext({ Intl, console });
+// Crteži rade i ovde, na platnu koje samo pamti piksele.
+class ImageData {
+  constructor(width, height) { this.data = new Uint8ClampedArray(width * height * 4); }
+}
+const document = {
+  createElement: () => {
+    const canvas = { getContext: () => ({ putImageData: (image) => { canvas.pixels = image.data; } }) };
+    return canvas;
+  },
+};
+
+const context = vm.createContext({ Intl, console, ImageData, document });
 for (const file of files) vm.runInContext(readFileSync(join(root, file), 'utf8'), context, { filename: file });
 
-module.exports = vm.runInContext('({ QUESTIONS, Matcher, Rules, Session, Store })', context);
+module.exports = vm.runInContext('({ QUESTIONS, Matcher, Rules, Session, Garage, Store, Sprites })', context);

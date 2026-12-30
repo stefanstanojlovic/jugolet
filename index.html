@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <title>Jugolet</title>
-<meta name="claude:search" content="Jugolet je srpska igra pogađanja u pregledaču. Jugić vezan za balone leti u visinu, a svaki odgovor ga podiže: što je odgovor češći, to je let viši. Sedam pitanja iz sedam kategorija, 25 sekundi po pitanju, sa dnevnim, klasičnim i beskrajnim letom.">
-<meta name="description" content="Pogodi šta bi reklo najviše ljudi i podigni jugića do svemira. Sedam pitanja, 25 sekundi i jedan odgovor za svako. Svakog dana novi let, isti za sve.">
+<meta name="claude:search" content="Jugolet je srpska igra pogađanja u pregledaču. Stari golf vezan za balone leti u visinu, a svaki odgovor ga podiže: što je odgovor češći, to je let viši. Sedam pitanja iz sedam kategorija, 25 sekundi po pitanju, sa dnevnim, klasičnim i beskrajnim letom i garažom u kojoj se golf doteruje.">
+<meta name="description" content="Pogodi šta bi reklo najviše ljudi i podigni starog golfa do svemira. Sedam pitanja, 25 sekundi i jedan odgovor za svako. Svakog dana novi let, isti za sve.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#93dbe6">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'%3E%3Cpath fill='%231d1430' d='M5 0h6v1h2v2h1v5h-1v2h-2v1H9v5H7v-5H5v-1H3V8H2V3h1V1h2z'/%3E%3Cpath fill='%23ff4f46' d='M5 1h6v1h1v2h1v4h-1v1h-1v1H5V9H4V8H3V4h1V2h1z'/%3E%3Cpath fill='%23fff' d='M5 3h2v1H6v2H5z'/%3E%3C/svg%3E">
@@ -61,6 +61,28 @@
           </span>
         </button>
       </div>
+      <button class="way way--garage" id="garage-open" type="button">
+        <span class="way__plate">
+          <span class="way__name">Garaža</span>
+          <span class="way__note" id="garage-sum"></span>
+        </span>
+      </button>
+    </section>
+
+    <section class="slip garage" id="garage" aria-labelledby="garage-title" hidden>
+      <div class="garage__head">
+        <h2 id="garage-title">Garaža</h2>
+        <p class="garage__money" id="garage-money"></p>
+        <p class="garage__rule">Svaki metar leta je jedan dinar.</p>
+      </div>
+      <div class="garage__shelves" id="shelves"></div>
+      <div class="garage__foot">
+        <p role="status"><strong class="garage__name" id="ware-name"></strong> <span id="ware-note"></span></p>
+        <div class="question__buttons">
+          <button class="button button--quiet" id="garage-close" type="button">Nazad</button>
+          <button class="button button--go" id="buy" type="button"></button>
+        </div>
+      </div>
     </section>
 
     <form class="board question" id="question" novalidate hidden>
@@ -98,10 +120,12 @@
         <p class="slip__height" id="result-height"></p>
         <p class="slip__zone" id="result-zone"></p>
         <p class="slip__record" id="result-record" hidden>Novi rekord!</p>
+        <p class="slip__pay" id="result-pay" hidden></p>
       </div>
       <div class="slip__buttons">
         <button class="button button--go" id="again" type="button"></button>
         <button class="button" id="share" type="button">Podeli</button>
+        <button class="button" id="result-garage" type="button">Garaža</button>
         <button class="button button--quiet" id="menu" type="button">Meni</button>
       </div>
       <p class="slip__copy" id="share-status" role="status"></p>
@@ -120,13 +144,14 @@
   <h2 id="help-title">Kako se igra</h2>
   <p class="help__idea">Pogodi šta bi na pitanje odgovorilo najviše ljudi. Za svako imaš 25 sekundi i jedan odgovor.</p>
   <div class="help__gears">
-    <p>Što je odgovor češći, jugić ubacuje u veću brzinu i penje se više:</p>
+    <p>Što je odgovor češći, golf ubacuje u veću brzinu i penje se više:</p>
     <ul class="gears" id="gears"></ul>
   </div>
   <div class="help__more">
     <p><strong>Dnevni let</strong> je isti za sve i menja se u ponoć.</p>
     <p><strong>Klasični let</strong> igraš koliko god puta hoćeš.</p>
     <p><strong>Beskrajni let</strong> počinje sa tri balona. Kad preskočiš ili zakasniš, jedan pukne, a odgovor od 100 poena ga vraća.</p>
+    <p><strong>U garaži</strong> za dinare menjaš boju auta, balone i dim. Svaki metar leta je jedan dinar, najviše 20.000 po letu.</p>
     <p>Piši latinicom, ćirilicom ili bez kvačica, sve se priznaje. Table sa odgovorima su procena autora igre, a ne prava anketa.</p>
   </div>
   <form method="dialog"><button class="button button--go">Jasno</button></form>
@@ -152,6 +177,7 @@
 <script src="js/match.js"></script>
 <script src="js/rules.js"></script>
 <script src="js/session.js"></script>
+<script src="js/garage.js"></script>
 <script src="js/store.js"></script>
 <script src="js/sound.js"></script>
 <script src="js/sprites.js"></script>

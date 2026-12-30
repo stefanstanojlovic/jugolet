@@ -1,9 +1,9 @@
-// Kamera, jugić i sve što se na nebu pomera.
+// Kamera, auto i sve što se na nebu pomera.
 //
 // Visina se na ekranu ne meri u metrima nego u koracima: svaka zona dobije
 // otprilike jedan ekran. Inače bi selo trajalo tri piksela, a svemir večno.
 const Scene = (() => {
-  const { CAR_SIZE } = Sprites;
+  const car = Sprites.golf1; // šta se vozi: mere i crtanje
   const STEPS = [
     [0, 0], [40, 260], [300, 620], [900, 1000], [2000, 1400], [4500, 1900], [7500, 2400],
     [10000, 2900], [13000, 3400], [100000, 3950], [400000, 4500], [384400000, 5200],
@@ -39,10 +39,10 @@ const Scene = (() => {
   let art;
 
   let step = 0;
-  let drift = 0; // koliko je jugić odmakao udesno
+  let drift = 0; // koliko je auto odmakao udesno
   let time = 0;
   let stage = 'home';
-  let centre = 0.5; // gde je jugić po širini ekrana; zadaje ga --car-x u css/style.css
+  let centre = 0.5; // gde je auto po širini ekrana; zadaje ga --car-x u css/style.css
   let anchor = 0.86; // gde su točkovi po visini ekrana, od 0 (vrh) do 1
   let tilt = 0;
   let shake = 0;
@@ -52,6 +52,10 @@ const Scene = (() => {
   let showRuler = false;
   let balloons = [];
   let puffs = [];
+  let look; // šta je na autu: po komad sa svake police iz js/garage.js
+  let smoked = 0; // koliko je dimova izašlo, da boje idu redom
+  let parked = []; // baloni iz leta dok je auto u garaži
+  let shutter = 0; // roletna na garaži, od 1 (spuštena) do 0
   let bolt = null;
   let nextBolt = 2;
 
@@ -113,8 +117,6 @@ const Scene = (() => {
 
     art = {
       clouds, stars,
-      car: { off: Sprites.carBody(false), on: Sprites.carBody(true) },
-      wheels: [Sprites.wheel(false), Sprites.wheel(true)],
       birds: [Sprites.bird(true), Sprites.bird(false)],
       paraglider: Sprites.paraglider(),
       hotAir: Sprites.hotAirBalloon(),
@@ -129,9 +131,39 @@ const Scene = (() => {
       noise: Uint8Array.from({ length: 256 * 64 }, () => random() * 255),
     };
     art.carCanvas = document.createElement('canvas');
-    art.carCanvas.width = CAR_SIZE.width;
-    art.carCanvas.height = CAR_SIZE.height + 4;
+    art.carCanvas.width = car.width;
+    art.carCanvas.height = car.height + 4;
     art.land = continents(random);
+    dress();
+  }
+
+  // Auto i baloni u izgledu koji je izabran u garaži.
+  function dress() {
+    const { tones } = look.paint;
+    art.body = { off: car.body(tones, false), on: car.body(tones, true) };
+    art.wheels = [car.wheel(false), car.wheel(true)];
+    art.inflated.clear();
+  }
+
+  function setLook(next, show = false) {
+    const before = look;
+    look = next;
+    if (!art) return;
+    dress();
+    if (!show) return;
+    if (before.balloons !== next.balloons) for (const balloon of balloons) balloon.age = 0; // naduvaju se ispočetka
+    if (before.paint !== next.paint && !calm) spray(next.paint.tones);
+  }
+
+  // Oblak boje oko auta, kao iz pištolja za farbanje.
+  function spray(tones) {
+    const colors = Array.isArray(tones[0]) ? tones.map((list) => list[1]) : tones.slice(0, 2);
+    for (let i = 0; i < 26; i++) {
+      addPuff({
+        x: (i / 25 - 0.5) * (car.width - 8), y: -6 - Math.random() * 18, vx: (Math.random() - 0.5) * 26, vy: -6 - Math.random() * 14,
+        life: 0.35 + Math.random() * 0.35, size: 4.5, color: colors[Math.floor((i / 26) * colors.length * (colors.length > 2 ? 1 : 5)) % colors.length], front: true,
+      });
+    }
   }
 
   // Kopno i more za pogled na Zemlju: zaglađen šum koji se ponavlja u krug.
@@ -173,11 +205,14 @@ const Scene = (() => {
 
   const carX = () => Math.round(W * centre);
   const carY = () => Math.round(H * anchor);
-  const isWide = () => centre > 0.5; // računar: table su levo, a jugić desno
+  const isWide = () => centre > 0.5; // računar: table su levo, a auto desno
+  const inside = () => stage === 'garage';
 
-  // Gde su točkovi, mereno od vrha. Na telefonu su table iznad jugića, pa na
-  // početnoj stoji uz samo dno, da mu putokazi ne pokriju balone.
+  // Gde su točkovi, mereno od vrha. Na telefonu su table iznad auta, pa na
+  // početnoj stoji uz samo dno, da mu putokazi ne pokriju balone. U garaži je
+  // obrnuto: police su dole, a auto iznad njih.
   function wheelsAt(name) {
+    if (name === 'garage' && !isWide()) return Math.round(clamp(H * 0.37, 92, 190));
     if (name === 'home') return H - Math.round(isWide() ? H * 0.13 : clamp(22 + (H - 320) / 3, 20, H * 0.13));
     return Math.round(H * (isWide() ? 0.72 : name === 'play' ? 0.78 : 0.9));
   }
@@ -274,17 +309,17 @@ const Scene = (() => {
       const x = Math.round(W * 0.2 + Math.sin(time * 0.3) * 4);
       g.drawImage(art.probe, x, y - 30);
       g.fillStyle = '#c9c2da';
-      g.fillRect(x + 15, y + 1, 1, 14);
+      g.fillRect(x + 16, y + 1, 1, 14);
       g.fillStyle = '#ff8a3d';
-      g.fillRect(x + 12, y + 15, 7, 5);
+      g.fillRect(x + 13, y + 15, 7, 5);
       g.fillStyle = '#fff6dc';
-      g.fillRect(x + 13, y + 16, 3, 2);
+      g.fillRect(x + 14, y + 16, 3, 2);
     }
     y = at(4210, 0.7);
     if (seen(y, 30)) g.drawImage(art.satellite, Math.round(((time * 5 + W * 0.7) % (W + 80)) - 40), y);
     y = at(4640, 0.6);
     if (seen(y, 60)) g.drawImage(art.station, Math.round(W * (isWide() ? 0.36 : 0.5) + Math.sin(time * 0.12) * W * 0.12) - 48, y - 60);
-    // Mesec: na telefonu je iznad jugića, a na računaru iza njega, da stane ceo sa znakom
+    // Mesec: na telefonu je iznad auta, a na računaru iza njega, da stane ceo sa znakom
     y = isWide() ? Math.round(28 - (MOON - step) * 0.8) : at(5366, 0.8) - 90;
     if (seen(y, 160)) {
       const x = carX() - 66;
@@ -293,7 +328,7 @@ const Scene = (() => {
     }
   }
 
-  // Zemlja iz svemira: luk koji se sve više krivi što je jugić dalje. Računa se
+  // Zemlja iz svemira: luk koji se sve više krivi što je auto dalje. Računa se
   // piksel po piksel, pa se slika čuva i menja samo kad se nešto pomeri.
   const EARTH_COLORS = ['#2f7fd0', '#2467b8', '#58b368', '#3f9455', '#e2cd8b', '#ffffff', '#d5e6fa', '#8fd3ff', '#4d9ce6'].map(Sprites.pack);
   const earth = { canvas: null, key: '' };
@@ -375,7 +410,7 @@ const Scene = (() => {
   function strike() {
     const parts = [];
     let x;
-    do x = Math.round(W * (0.1 + Math.random() * 0.8)); while (Math.abs(x - carX()) < 45); // pored jugića, ne kroz njega
+    do x = Math.round(W * (0.1 + Math.random() * 0.8)); while (Math.abs(x - carX()) < 45); // pored auta, ne kroz njega
     let y = 0;
     const end = H * (0.35 + Math.random() * 0.25);
     while (y < end) {
@@ -389,7 +424,7 @@ const Scene = (() => {
     bolt = { parts, age: 0 };
   }
 
-  // --- Jugić i baloni ----------------------------------------------------------------
+  // --- Auto i baloni ----------------------------------------------------------------
 
   // Mesta u buketu: od prva tri pa naviše, tako da svaki broj balona izgleda uredno.
   const SPOTS = [
@@ -398,12 +433,12 @@ const Scene = (() => {
 
   function balloonSprite(color, radius) {
     const key = color + radius;
-    if (!art.inflated.has(key)) art.inflated.set(key, Sprites.balloon(color, radius));
+    if (!art.inflated.has(key)) art.inflated.set(key, Sprites.balloon(color, radius, look.balloons));
     return art.inflated.get(key);
   }
 
   function drawBalloons(roofX, roofY) {
-    const flying = step > 1 || trip;
+    const flying = !inside() && (step > 1 || trip);
     const strings = [];
     const drawn = [];
     balloons.forEach((balloon, i) => {
@@ -416,7 +451,7 @@ const Scene = (() => {
       const y = Math.round(roofY + balloon.y + Math.cos(time * 1.1 + i * 2.3) * 1.2 * sway + (lean < 0 ? lean * 4 : 0));
       const radius = Math.max(2, Math.round(7 * Math.min(1, balloon.age * 2.2)));
       if (balloon.pop !== undefined) {
-        g.fillStyle = balloon.color;
+        g.fillStyle = look.balloons.color ?? balloon.color;
         const r = 5 + balloon.pop * 34;
         for (let a = 0; a < 8; a++) g.fillRect(Math.round(x + Math.cos(a * 0.785) * r), Math.round(y + Math.sin(a * 0.785) * r), 2, 2);
         return;
@@ -425,7 +460,7 @@ const Scene = (() => {
       strings.push([x, y - sprite.knotX + sprite.knotY]);
       drawn.push([sprite, x - sprite.knotX, y - sprite.knotX, y]);
     });
-    g.fillStyle = step > 5000 ? '#8f86ad' : step > 3300 || (step > 1900 && step < 2400) ? '#d8d2ea' : '#453a55';
+    g.fillStyle = inside() ? '#453a55' : step > 5000 ? '#8f86ad' : step > 3300 || (step > 1900 && step < 2400) ? '#d8d2ea' : '#453a55';
     for (const [x, y] of strings) {
       const steps = Math.max(1, roofY - y);
       for (let i = 0; i <= steps; i++) {
@@ -437,15 +472,13 @@ const Scene = (() => {
     for (const [sprite, x, y] of drawn) g.drawImage(sprite.canvas, x, y);
   }
 
-  const inAir = () => clamp(step / 14);
-
   function drawCar() {
-    const air = inAir();
+    const air = inside() ? 0 : clamp(step / 14);
     const bob = calm ? 0 : Math.sin(time * 1.9) * 2 * air;
     const jitter = shake > 0 ? Math.round(Math.sin(time * 70) * 1.2) : 0;
-    const x = carX() - CAR_SIZE.width / 2 + jitter;
-    const y = Math.round(carY() - CAR_SIZE.bottom + bob);
-    const lampsOn = step > 1880 && (step < 2420 || step > 3250);
+    const x = carX() - car.width / 2 + jitter;
+    const y = Math.round(carY() - car.bottom + bob);
+    const lampsOn = !inside() && step > 1880 && (step < 2420 || step > 3250);
 
     // farovi osvetljavaju mrak ispred, sve slabije što je dalje
     if (lampsOn) {
@@ -453,61 +486,72 @@ const Scene = (() => {
       for (let i = 0; i < 44; i += 1) {
         const half = 1 + i * 0.2;
         for (let dy = -Math.floor(half); dy <= half; dy++) {
-          const [px, py] = [x + 58 + i, Math.round(y + 20 + i * 0.12 + dy)];
+          const [px, py] = [x + car.lamp[0] + i, Math.round(y + car.lamp[1] + i * 0.12 + dy)];
           if (Sprites.dither(px, py) < 0.62 * (1 - i / 44)) g.fillRect(px, py, 1, 1);
         }
       }
     }
 
-    drawBalloons(x + CAR_SIZE.roofX, y + CAR_SIZE.roofY);
+    drawBalloons(x + car.roof[0], y + car.roof[1]);
 
     // školjka i točkovi se prvo sklope, pa se nagnu kolonu po kolonu
     const c = art.carCanvas.getContext('2d');
     c.clearRect(0, 0, art.carCanvas.width, art.carCanvas.height);
     const hang = Math.round(air * 2); // u vazduhu točkovi malo vise
-    const wheel = art.wheels[Math.floor(drift * 0.35 + (trip ? time * 14 : 0)) % 2];
-    for (const at of CAR_SIZE.wheels) c.drawImage(wheel, at, 20 + hang);
-    c.drawImage(lampsOn ? art.car.on : art.car.off, 0, 0);
-    for (let i = 0; i < CAR_SIZE.width; i += 5) {
-      const dy = Math.round(((i - 28) / 28) * -tilt);
+    const wheel = art.wheels[inside() ? 0 : Math.floor(drift * 0.35 + (trip ? time * 14 : 0)) % 2];
+    c.drawImage(lampsOn ? art.body.on : art.body.off, 0, 0);
+    for (const [wx, wy] of car.wheels) c.drawImage(wheel, wx, wy + hang);
+    const middle = car.width / 2;
+    for (let i = 0; i < car.width; i += 5) {
+      const dy = Math.round(((i + 2 - middle) / middle) * -tilt);
       g.drawImage(art.carCanvas, i, 0, 5, art.carCanvas.height, x + i, y + dy, 5, art.carCanvas.height);
     }
-    if (step < 4 && !trip) return;
+    if (inside() || (step < 4 && !trip)) return;
     // senka na putu dok je još blizu
     const height = Math.round(step);
     if (height < 60) {
       g.fillStyle = 'rgba(40, 25, 50, 0.28)';
-      const half = Math.round(24 - height * 0.2);
+      const half = Math.round(car.width * 0.42 - height * 0.2);
       g.fillRect(carX() - half, carY() + height, half * 2, 2);
     }
   }
 
-  function addPuff(x, y, vx, vy, life, size, color) {
-    if (puffs.length < 90) puffs.push({ x, y, vx, vy, life, age: 0, size, color });
+  // Oblačići su vezani za auto: x i y se mere od sredine i dna točkova.
+  function addPuff(puff) {
+    if (puffs.length < 120) puffs.push({ age: 0, ...puff });
   }
 
-  function drawPuffs() {
+  function exhaust(vx, vy, life, size) {
+    const { shape, colors } = look.smoke;
+    addPuff({
+      x: car.exhaust[0] - car.width / 2, y: car.exhaust[1] - car.bottom, vx, vy, life, size, shape,
+      color: colors[smoked++ % colors.length], burning: shape === 'flame' ? colors : null, // plamen menja boju dok gasne
+    });
+  }
+
+  const fill = (x, y, w, h, color) => {
+    g.fillStyle = color;
+    g.fillRect(x, y, w, h);
+  };
+
+  function drawPuffs(front) {
     for (const p of puffs) {
+      if (Boolean(p.front) !== front) continue;
       const t = p.age / p.life;
       const r = p.size * (0.5 + t * 0.9) * (t > 0.7 ? (1 - t) / 0.3 : 1);
-      g.fillStyle = p.color;
-      const [x, y] = [Math.round(carX() + p.x), Math.round(carY() + p.y)];
-      if (r < 1.2) g.fillRect(x, y, 1, 1);
-      else for (let dy = -Math.floor(r); dy <= r; dy++) {
-        const half = Math.floor(Math.sqrt(r * r - dy * dy));
-        g.fillRect(x - half, y + dy, half * 2 + 1, 1);
-      }
+      const color = p.burning ? p.burning[Math.floor(t * p.burning.length)] : p.color;
+      Sprites.puffOfSmoke(fill, p.shape, Math.round(carX() + p.x), Math.round(carY() + p.y), r, color);
     }
   }
 
-  // Crtice pored jugića kad se brzo penje.
+  // Crtice pored auta kad se brzo penje.
   function drawSpeedLines() {
     const fast = clamp((Math.abs(speed) - 90) / 260);
     if (fast <= 0 || calm) return;
     g.fillStyle = 'rgba(255, 255, 255, 0.65)';
     for (let i = 0; i < 12 * fast; i++) {
       const x = (i * 61 + 17) % W;
-      if (Math.abs(x - carX()) < 34) continue;
+      if (Math.abs(x - carX()) < car.width / 2 + 4) continue;
       const y = (((i * 89 + step * 2.4) % (H + 40)) + H + 40) % (H + 40) - 20;
       g.fillRect(x, Math.round(y), 1, Math.round(6 + fast * 12));
     }
@@ -565,7 +609,37 @@ const Scene = (() => {
     }
   }
 
+  // Garaža se crta jednom za svaku veličinu prozora.
+  function room() {
+    const key = `${W}x${H}x${centre}`;
+    if (art.room?.key !== key) art.room = { key, canvas: World.garage(W, H, wheelsAt('garage'), carX()) };
+    return art.room.canvas;
+  }
+
+  // Roletna se diže i kad se u garažu uđe i kad se iz nje izađe.
+  function drawShutter() {
+    if (shutter <= 0) return;
+    const bottom = Math.round(H * shutter * shutter);
+    for (let y = bottom; y > -8; y -= 8) {
+      fill(0, y - 8, W, 8, '#aab1c4');
+      fill(0, y - 8, W, 2, '#d3d8e4');
+      fill(0, y - 1, W, 1, '#6d7289');
+    }
+    fill(0, bottom, W, 4, '#3c3650');
+    fill(carX() - 9, bottom - 5, 18, 3, '#3c3650');
+  }
+
   function draw() {
+    if (inside()) {
+      g.drawImage(room(), 0, 0);
+      drawPuffs(false);
+      drawCar();
+      drawPuffs(true);
+    } else drawOutside();
+    drawShutter();
+  }
+
+  function drawOutside() {
     drawSky();
     drawStars();
     const deckTop = carY() - (DECK - step);
@@ -593,9 +667,9 @@ const Scene = (() => {
     if (step > 1300 && step < 3000) tile(layers.storm.canvas, drift, deckTop - layers.storm.rise);
     drawClouds(0.7, 1);
     drawSpeedLines();
-    drawPuffs();
+    drawPuffs(false);
     drawCar();
-    g.globalAlpha = 0.5; // oblaci ispred jugića ne smeju da ga sakriju
+    g.globalAlpha = 0.5; // oblaci ispred auta ne smeju da ga sakriju
     drawClouds(1, 2);
     g.globalAlpha = 1;
     drawRain();
@@ -612,6 +686,27 @@ const Scene = (() => {
 
   function update(dt) {
     time += dt;
+    shutter = Math.max(0, shutter - dt * 2);
+    for (const balloon of balloons) {
+      balloon.age += dt;
+      if (balloon.pop !== undefined) balloon.pop += dt;
+    }
+    balloons = balloons.filter((balloon) => !(balloon.pop > 0.35));
+    for (const p of puffs) {
+      p.age += dt;
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+    }
+    puffs = puffs.filter((p) => p.age < p.life);
+
+    if (!inside()) return travelOn(dt);
+    anchor = wheelsAt(stage) / H; // i kad se prozor promeni
+    // motor radi u mestu, da se vidi kakav je dim
+    if (Math.random() < dt * 11) exhaust(-15 - Math.random() * 12, -5 - Math.random() * 9, 1.3, 3.2);
+  }
+
+  // Napolju: let, nagib i vreme. Dok je auto u garaži, sve to stoji.
+  function travelOn(dt) {
     const before = step;
     if (trip) {
       trip.elapsed += dt * trip.rate;
@@ -631,23 +726,13 @@ const Scene = (() => {
     anchor += (wheelsAt(stage) / H - anchor) * Math.min(1, dt * 6);
     shake = Math.max(0, shake - dt);
 
-    for (const balloon of balloons) {
-      balloon.age += dt;
-      if (balloon.pop !== undefined) balloon.pop += dt;
-    }
-    balloons = balloons.filter((balloon) => !(balloon.pop > 0.35));
-    for (const p of puffs) {
-      p.age += dt;
-      p.x += p.vx * dt;
-      p.y += p.vy * dt;
-    }
-    puffs = puffs.filter((p) => p.age < p.life);
-
+    // dim iz auspuha kad vuče i kad se gasi, para iz haube na planini
+    if (trip?.kind === 'fly' && speed > 20 && Math.random() < dt * 26) exhaust(-26 - Math.random() * 16, 6 + speed * 0.12, 0.8, 3);
     if (!calm) {
-      // dim iz auspuha kad vuče, para iz haube na planini
-      if (trip?.kind === 'fly' && speed > 20 && Math.random() < dt * 22) addPuff(CAR_SIZE.tail, -5, -26 - Math.random() * 16, 6 + speed * 0.12, 0.7, 2.6, Math.random() < 0.5 ? '#f2eef6' : '#cfc8dc');
-      if (step > 900 && step < 1400 && Math.random() < dt * 9) addPuff(CAR_SIZE.hood + Math.random() * 5, -17, -8 - Math.random() * 8, -20 - Math.random() * 8, 1, 2.8, '#ffffff');
-      if (shake > 0 && Math.random() < dt * 26) addPuff(CAR_SIZE.tail, -5, -20 - Math.random() * 14, -5 - Math.random() * 8, 0.9, 3.2, '#8f879c');
+      if (shake > 0 && Math.random() < dt * 26) exhaust(-20 - Math.random() * 14, -5 - Math.random() * 8, 0.9, 3.2);
+      if (step > 900 && step < 1400 && Math.random() < dt * 9) {
+        addPuff({ x: car.hood[0] - car.width / 2 + Math.random() * 5, y: car.hood[1] - car.bottom, vx: -8 - Math.random() * 8, vy: -20 - Math.random() * 8, life: 1, size: 2.8, color: '#ffffff' });
+      }
     }
 
     if (bolt && (bolt.age += dt) > 0.3) bolt = null;
@@ -681,6 +766,7 @@ const Scene = (() => {
     canvas = element;
     g = canvas.getContext('2d', { alpha: false });
     calm = Boolean(options.calm);
+    look = options.look;
     onTick = options.onTick ?? onTick;
     resize();
     prepare();
@@ -688,11 +774,11 @@ const Scene = (() => {
     setBalloons(START_COLORS);
     for (const balloon of balloons) balloon.age = 1;
     window.addEventListener('resize', resize);
-    // ostali slojevi se prave polako, u pauzama, dok je jugić još blizu zemlje
+    // ostali slojevi se prave polako, u pauzama, dok je auto još blizu zemlje
     const rest = ['storm', 'sea', 'peaks', 'moon'];
     const idle = window.requestIdleCallback ?? ((run) => setTimeout(run, 400));
     const makeNext = () => {
-      if (!rest.length) return;
+      if (!rest.length) return void room();
       void layers[rest.shift()];
       idle(makeNext);
     };
@@ -703,7 +789,7 @@ const Scene = (() => {
     });
   }
 
-  // Let do zadate visine. Obećanje se ispuni kad jugić stigne.
+  // Let do zadate visine. Obećanje se ispuni kad auto stigne.
   function travel(meters, seconds, kind) {
     trip?.done();
     return new Promise((done) => {
@@ -717,14 +803,31 @@ const Scene = (() => {
     balloons = colors.map((color, i) => newBalloon(color, SPOTS[i][0], SPOTS[i][1]));
   }
 
+  function setStage(name) {
+    if (name === stage) return;
+    const door = (name === 'garage') !== inside();
+    stage = name;
+    if (!door || !art) return;
+    // između garaže i neba je rez, pa je sve odmah na svom mestu
+    anchor = wheelsAt(name) / H;
+    puffs = [];
+    [speed, tilt, shake] = [0, 0, 0];
+    shutter = calm ? 0 : 1;
+    if (inside()) {
+      parked = balloons;
+      setBalloons(START_COLORS);
+      for (const balloon of balloons) balloon.age = 1;
+    } else balloons = parked;
+  }
+
   return {
-    start, tick,
+    start, tick, setLook,
     fly: (meters, seconds) => travel(meters, seconds, 'fly'),
     fall: (seconds = 1.1) => (step < 1 ? Promise.resolve() : travel(0, seconds, 'fall')),
     hurry: () => trip && (trip.rate = 5),
     stall: () => { shake = 1.1; },
-    // gde jugić stoji: na početnoj nisko, u igri više da ga tastatura ne sakrije
-    setStage: (name) => { stage = name; },
+    // gde auto stoji: na početnoj nisko, u igri više da ga tastatura ne sakrije, ili u garaži
+    setStage,
     setBalloons, startColors: START_COLORS,
     addBalloon: (color) => { if (balloons.length < SPOTS.length) balloons.push(newBalloon(color)); },
     popBalloon: () => {
@@ -736,8 +839,8 @@ const Scene = (() => {
     jumpTo: (meters) => { trip = null; step = stepFor(meters); speed = 0; },
     get altitude() { return metersFor(step); },
     get moving() { return Boolean(trip); },
-    // gde su točkovi na početnoj, a gde u letu, u CSS pikselima
-    get carSpot() { return { y: wheelsAt('home') * scale, scale }; },
-    get playSpot() { return wheelsAt('play') * scale; },
+    // gde su točkovi, mereno od vrha u CSS pikselima
+    wheelsAt: (name) => wheelsAt(name) * scale,
+    get scale() { return scale; },
   };
 })();

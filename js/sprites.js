@@ -114,95 +114,230 @@ const Sprites = (() => {
     }
   }
 
-  // --- Jugić ----------------------------------------------------------------
+  // --- Golf 1 ---------------------------------------------------------------
 
-  const CAR = {
-    line: '#2a1022', red: '#e23a33', light: '#ff7560', dark: '#b2212f', deep: '#8a1628',
-    glass: '#bfeaf2', glassDark: '#6fb7d1', shine: '#f4feff', black: '#2f2b3a', gray: '#57526a',
-    lamp: '#fff0a8', lampOff: '#d9c58a', orange: '#ffa02e', tail: '#ff5a3c', steel: '#a9aec2', steelDark: '#7a7f97',
+  const TRIM = {
+    line: '#2a1022', glass: '#bfeaf2', glassDark: '#6fb7d1', shine: '#f4feff', black: '#2f2b3a', gray: '#5f5a73',
+    lamp: '#fff0a8', lampOff: '#f3ecd2', orange: '#ffa02e', tail: '#e2312c', steel: '#cdd2e0', steelDark: '#7a7f97',
   };
 
-  // Tačka na krovu za koju su vezani kanapi, i dno točkova, u odnosu na crtež.
-  const CAR_SIZE = { width: 60, height: 34, roofX: 25, roofY: 4, bottom: 32, wheels: [9, 40], tail: -27, hood: 20 };
+  // Jedan auto: mere u pikselima i crtanje delova. Drugi model je još jedan ovakav
+  // objekat, a scena ne mora da zna koji vozi.
+  const golf1 = {
+    width: 64, height: 34,
+    bottom: 31, // dno točkova
+    wheels: [[9, 21], [44, 21]], // gornji levi ugao svakog točka
+    roof: [27, 4], // tačka na nosaču za koju su vezani kanapi
+    exhaust: [2, 27],
+    hood: [51, 15],
+    lamp: [60, 20],
 
-  function wheel(turned) {
-    const s = surface(13, 13);
-    s.disc(6, 6, 5, CAR.black).disc(6, 6, 3, CAR.steelDark).disc(6, 6, 2, CAR.steel);
-    const holes = turned ? [[4, 4], [8, 4], [4, 8], [8, 8]] : [[6, 3], [6, 9], [3, 6], [9, 6]];
-    for (const [x, y] of holes) s.dot(x, y, CAR.black);
-    s.dot(6, 6, CAR.black);
-    return s.outline(CAR.line).done();
-  }
+    wheel(turned) {
+      const s = surface(11, 11);
+      s.disc(5, 5, 4.5, TRIM.black).disc(5, 5, 2.4, TRIM.steel);
+      const slots = turned ? [[4, 4], [6, 4], [4, 6], [6, 6]] : [[5, 4], [4, 5], [6, 5], [5, 6]];
+      for (const [x, y] of slots) s.dot(x, y, TRIM.steelDark);
+      s.dot(5, 5, TRIM.black);
+      return s.outline(TRIM.line).done();
+    },
 
-  function carBody(lampOn) {
-    const s = surface(CAR_SIZE.width, CAR_SIZE.height);
+    // Boja je spisak nijansi: odsjaj, boja, senka i rub, a peta je sjaj preko vrata.
+    // Tri takva spiska boje posebno školjku, vrata i prednji deo.
+    body(tones, lampOn) {
+      const [shell, door, front] = Array.isArray(tones[0]) ? tones : [tones, tones, tones];
+      const s = surface(golf1.width, golf1.height);
+      const paint = (y, x0, x1, shade) => {
+        for (let x = x0; x <= x1; x++) s.dot(x, y, (y < 16 || x < 24 ? shell : x < 44 ? door : front)[shade]);
+      };
+      const [LIGHT, BODY, DARK, DEEP, GLOSS] = [0, 1, 2, 3, 4];
 
-    // kabina: ravan krov, kos zadnji prozor i vetrobran
-    const left = (y) => [15, 13, 12, 11, 10, 9, 8, 7, 6][y - 7];
-    const right = (y) => [34, 36, 37, 38, 39, 40, 41, 42, 43][y - 7];
-    for (let y = 7; y < 16; y++) s.row(y, left(y), right(y), CAR.red);
-    s.row(7, 15, 34, CAR.light).row(8, 13, 26, CAR.light);
-    for (let y = 9; y < 15; y++) {
-      const glass = y < 11 ? CAR.glass : CAR.glassDark;
-      s.row(y, left(y) + 6, 23, glass).row(y, 27, right(y) - 4, glass);
-      s.row(y, right(y) - 1, right(y), y < 11 ? CAR.shine : CAR.glass); // vetrobran iz profila
-      s.dot(left(y), y, CAR.glassDark); // zadnji prozor iz profila
-    }
-    s.line(18, 14, 22, 10, CAR.shine).line(30, 14, 34, 10, CAR.shine).line(32, 14, 35, 11, CAR.shine);
-    for (const y of [11, 13]) s.row(y, left(y) + 2, left(y) + 4, CAR.black); // rešetke iza stakla
-    s.dot(36, 12, '#2f9e55').row(13, 35, 37, '#2f9e55'); // jelkica na retrovizoru
+      // kabina: dug ravan krov, kos vetrobran i široka kosa stranica pozadi
+      const left = (y) => [13, 11, 10, 9, 8, 8, 7, 6, 5][y - 7];
+      const right = (y) => [37, 39, 40, 41, 42, 43, 44, 45, 46][y - 7];
+      for (let y = 7; y < 16; y++) paint(y, left(y), right(y), BODY);
+      paint(7, 13, 37, LIGHT);
+      paint(8, 12, 28, LIGHT);
+      for (let y = 9; y < 15; y++) {
+        const glass = y < 11 ? TRIM.glass : TRIM.glassDark;
+        s.row(y, [19, 18, 18, 17, 17, 16][y - 9], 24, glass).row(y, 27, y + 27, glass);
+        s.row(y, right(y) - 1, right(y), y < 11 ? TRIM.shine : TRIM.glass); // vetrobran iz profila
+        s.row(y, left(y), left(y) + 1, glass); // zadnje staklo iz profila
+      }
+      s.line(19, 14, 22, 11, TRIM.shine).line(29, 14, 33, 10, TRIM.shine).line(31, 14, 34, 11, TRIM.shine);
+      s.dot(38, 12, '#2f9e55').row(13, 37, 39, '#2f9e55'); // jelkica na retrovizoru
 
-    // karoserija: duga hauba, okomit rep
-    s.row(16, 6, 48, CAR.light).row(17, 5, 54, CAR.light);
-    for (let y = 17; y < 26; y++) s.row(y, 5, y === 25 ? 54 : 55, y < 22 ? CAR.red : CAR.dark);
-    s.row(16, 6, 30, CAR.red).row(17, 44, 54, CAR.light).row(16, 44, 48, CAR.light);
-    s.row(21, 8, 53, CAR.black); // bočna lajsna
-    s.line(25, 16, 25, 24, CAR.dark).line(43, 17, 43, 24, CAR.dark); // vrata
-    s.row(18, 27, 30, CAR.black); // kvaka
-    s.rect(11, 18, 2, 2, CAR.dark); // čep rezervoara
-    s.rect(39, 14, 4, 2, CAR.black); // retrovizor
+      // karoserija: kratka hauba, okomit nos i rep
+      for (let y = 16; y < 26; y++) paint(y, 4, y === 16 ? 48 : y === 17 ? 55 : 58, y < 21 ? BODY : y < 25 ? DARK : DEEP);
+      paint(16, 5, 48, LIGHT);
+      paint(17, 47, 55, LIGHT);
+      paint(18, 54, 57, LIGHT);
+      if (door[GLOSS]) for (let y = 16; y < 25; y++) for (const x of [38, 39, 41]) paint(y, x + 16 - y, x + 16 - y, GLOSS);
+      s.row(19, 5, 57, TRIM.black); // lajsna celom dužinom
+      for (const x of [24, 44]) for (let y = 16; y < 25; y++) if (y !== 19) paint(y, x, x, DEEP); // ivice vrata
+      s.row(17, 27, 29, TRIM.black); // kvaka
+      s.rect(9, 17, 2, 2, TRIM.black); // čep rezervoara
+      s.rect(42, 13, 3, 3, TRIM.black); // retrovizor
 
-    // točkovi se vide kroz lukove
-    for (const x of [15, 46]) s.disc(x, 26, 7, CAR.deep).disc(x, 26, 6, CAR.line);
-    s.clear(0, 26, CAR_SIZE.width, 8);
+      // lukovi sa crnim rubom; točkovi se crtaju preko njih
+      for (const x of [14, 49]) s.disc(x, 26, 6.6, TRIM.black).disc(x, 26, 5.7, TRIM.line);
+      s.clear(0, 26, golf1.width, 8);
 
-    // branici, svetla, auspuh
-    s.rect(2, 22, 6, 3, CAR.black).row(22, 2, 7, CAR.gray);
-    s.rect(53, 22, 5, 3, CAR.black).row(22, 53, 57, CAR.gray);
-    s.rect(5, 18, 2, 3, CAR.tail).dot(5, 20, CAR.orange);
-    s.rect(53, 18, 3, 3, lampOn ? CAR.lamp : CAR.lampOff).dot(52, 19, CAR.orange);
-    s.rect(3, 26, 4, 1, CAR.steel);
+      // svetla, branici, auspuh
+      s.rect(3, 17, 2, 4, TRIM.tail).row(17, 3, 4, TRIM.orange);
+      s.rect(55, 18, 4, 3, TRIM.black);
+      s.rect(56, 17, 2, 4, lampOn ? TRIM.lamp : TRIM.lampOff).rect(55, 18, 4, 2, lampOn ? TRIM.lamp : TRIM.lampOff).dot(56, 18, TRIM.shine);
+      s.rect(1, 21, 6, 3, TRIM.black).row(21, 1, 6, TRIM.gray);
+      s.rect(56, 21, 5, 3, TRIM.black).row(21, 56, 60, TRIM.gray).row(22, 58, 59, TRIM.orange);
+      s.rect(3, 26, 4, 1, TRIM.steelDark);
 
-    // krovni nosač za koji su vezani baloni
-    s.row(5, 15, 35, CAR.steel);
-    for (const x of [16, 25, 34]) s.dot(x, 6, CAR.steelDark);
-    return s.outline(CAR.line).done();
-  }
+      // krovni nosač za koji su vezani baloni
+      s.row(5, 20, 34, TRIM.steel);
+      for (const x of [21, 33]) s.dot(x, 6, TRIM.steelDark);
+      return s.outline(TRIM.line).done();
+    },
+  };
 
   // --- Baloni ---------------------------------------------------------------
 
-  function balloon(color, radius) {
-    const size = radius * 2 + 5;
-    const s = surface(size, size + 4);
-    const c = radius + 2;
-    const tall = radius * 1.12;
+  // Obris balona: da li je tačka unutra kad je poluprečnik 1, a y raste nadole.
+  const SHAPES = {
+    round: (x, y) => x * x + (y * y) / 1.25 <= 1,
+    ball: (x, y) => x * x + y * y <= 1,
+    heart: (x, y) => {
+      const [u, v] = [x * 1.02, 0.12 - y * 0.98];
+      return (u * u + v * v - 1) ** 3 <= u * u * v ** 3;
+    },
+    star: (x, y) => {
+      const turn = Math.PI / 5;
+      const angle = Math.abs((((Math.atan2(x, -y) + turn) % (2 * turn)) + 2 * turn) % (2 * turn) - turn);
+      const away = Math.hypot(x, y - 0.08);
+      const [tip, dent] = [1.24, 0.66]; // vrh kraka i udubljenje između dva kraka
+      const [px, py] = [away * Math.cos(angle), away * Math.sin(angle)];
+      const [qx, qy] = [dent * Math.cos(turn), dent * Math.sin(turn)];
+      return (tip - qx) * (py - qy) + qy * (px - qx) <= 0;
+    },
+  };
+
+  // Šare preko balona, u pikselima od sredine. Vraćaju boju ili ništa.
+  const PATTERNS = {
+    smile: (x, y) => ((Math.abs(x) === 2 && (y === -2 || y === -1)) || (y === 2 && Math.abs(x) === 3) || (y === 3 && Math.abs(x) < 3) ? '#2a1022' : null),
+    melon: (x, y, r) => {
+      const across = Math.asin(Math.max(-1, Math.min(1, x / Math.sqrt(Math.max(1, (r + 0.5) ** 2 - y * y * 0.8)))));
+      return (((across * 2.3 + (Math.floor(y / 2) % 2 ? 0.16 : 0) + 9.75) % 1) + 1) % 1 < 0.36 ? '#1c6b35' : null;
+    },
+    football: (x, y, r) => {
+      if (Math.abs(x) <= [1, 2, 2, 1][y + 1] || (y === -2 && x === 0)) return '#2f2b3a';
+      for (let i = 0; i < 5; i++) {
+        const angle = (i * 2 * Math.PI) / 5 - Math.PI / 2;
+        if (Math.hypot(x - Math.cos(angle) * r, y - Math.sin(angle) * r) < r * 0.34) return '#2f2b3a';
+      }
+      return null;
+    },
+    disco: (x, y, r, color) => {
+      const [col, row] = [Math.floor((x + 20) / 2), Math.floor((y + 20) / 2)];
+      const lit = (col * 7 + row * 13 + col * row * 5) % 11;
+      const tone = lit < 2 ? '#ffffff' : lit < 4 ? mix(color, '#ffffff', 0.35) : lit < 8 ? '#b9c0d8' : '#8088a8';
+      return x + y > r * 0.75 ? mix(tone, '#3a3558', 0.42) : tone;
+    },
+  };
+
+  // `skin` je izgled iz garaže: oblik, šara i stalna boja, ako je ima. Dok se balon
+  // naduvava, mali je i okrugao, pa se šara vidi tek pred kraj.
+  function balloon(own, radius, skin = {}) {
+    const color = skin.color ?? own;
+    const small = radius < 5;
+    const shape = SHAPES[(!small && skin.shape) || 'round'];
+    const pattern = small ? null : PATTERNS[skin.pattern];
+    const size = radius * 2 + 7;
+    const s = surface(size, size + 3);
+    const c = radius + 3;
     const dark = mix(color, '#3a1040', 0.38);
     const light = mix(color, '#ffffff', 0.45);
+    let bottom = c;
     for (let y = 0; y < size + 2; y++) {
       for (let x = 0; x < size; x++) {
-        const nx = (x - c) / (radius + 0.3);
-        const ny = (y - c) / (tall + 0.3);
-        if (nx * nx + ny * ny > 1) continue;
-        const shade = nx * 0.75 + ny * 0.8 + (dither(x, y) - 0.5) * 0.35;
-        s.dot(x, y, shade > 0.62 ? dark : shade < -0.72 ? light : color);
+        const [nx, ny] = [(x - c) / (radius + 0.3), (y - c) / (radius + 0.3)];
+        if (!shape(nx, ny)) continue;
+        const shade = nx * 0.75 + ny * 0.72 + (dither(x, y) - 0.5) * 0.35;
+        s.dot(x, y, pattern?.(x - c, y - c, radius, own) ?? (shade > 0.62 ? dark : shade < -0.72 ? light : color));
+        if (x === c) bottom = Math.max(bottom, y);
       }
     }
-    if (radius > 4) s.rect(c - Math.round(radius * 0.5), c - Math.round(radius * 0.55), Math.max(1, radius >> 2), Math.max(2, radius >> 1), '#ffffff');
-    const knot = c + Math.round(tall) + 1;
+    if (!small && !skin.pattern) s.rect(c - Math.round(radius * 0.5), c - Math.round(radius * 0.55), Math.max(1, radius >> 2), Math.max(2, radius >> 1), '#ffffff');
+    if (skin.pattern === 'melon' && !small) s.rect(c - 3, c - 4, 1, 2, '#d8ffc4');
+    const knot = bottom + 1;
     s.dot(c, knot, dark).row(knot + 1, c - 1, c + 1, dark);
     s.outline(mix(color, '#1d0a24', 0.68));
     return { canvas: s.done(), knotX: c, knotY: knot + 1, radius };
   }
+
+  // --- Dim i sličice za garažu ------------------------------------------------
+
+  // Jedan oblačić dima. `fill` boji pravougaonik, pa isti crtež radi i na sceni i
+  // na sličici u garaži.
+  function puffOfSmoke(fill, shape, x, y, r, color) {
+    if (r < 1.2) return fill(x, y, 1, 1, color);
+    if (shape === 'spark') {
+      const arm = r > 2.4 ? 2 : 1;
+      fill(x - arm, y, arm * 2 + 1, 1, color);
+      fill(x, y - arm, 1, arm * 2 + 1, color);
+      return;
+    }
+    for (let dy = -Math.floor(r); dy <= r; dy++) {
+      const half = Math.floor(Math.sqrt(r * r - dy * dy));
+      const hole = shape === 'bubble' && Math.abs(dy) <= r - 1 ? Math.floor(Math.sqrt((r - 1) ** 2 - dy * dy)) : -1;
+      if (hole < 0) fill(x - half, y + dy, half * 2 + 1, 1, color);
+      else {
+        fill(x - half, y + dy, half - hole, 1, color);
+        fill(x + hole + 1, y + dy, half - hole, 1, color);
+      }
+    }
+    if (shape === 'bubble') fill(x - Math.floor(r / 2), y - Math.floor(r / 2), 1, 1, '#ffffff');
+  }
+
+  function carIcon({ tones }) {
+    const [shell, door, front] = Array.isArray(tones[0]) ? tones : [tones, tones, tones];
+    const s = surface(17, 18);
+    const paint = (y, x0, x1, shade) => {
+      for (let x = x0; x <= x1; x++) s.dot(x, y, (y < 9 || x < 6 ? shell : x < 11 ? door : front)[shade]);
+    };
+    paint(5, 4, 10, 0);
+    paint(6, 3, 11, 1);
+    paint(7, 2, 12, 1);
+    s.row(6, 5, 6, TRIM.glass).row(6, 8, 10, TRIM.glass).row(7, 4, 6, TRIM.glassDark).row(7, 8, 11, TRIM.glassDark);
+    paint(8, 1, 13, 0);
+    paint(9, 1, 15, 1);
+    paint(10, 1, 15, 2);
+    paint(11, 1, 15, 2);
+    s.dot(1, 9, TRIM.tail).rect(14, 9, 2, 2, TRIM.lampOff);
+    for (const x of [4, 12]) s.disc(x, 11, 2.3, TRIM.black).dot(x, 11, TRIM.steel);
+    return s.outline(TRIM.line).done();
+  }
+
+  function smokeIcon({ shape, colors }) {
+    const s = surface(17, 18);
+    if (shape === 'bubble') {
+      for (const [x, y, r] of [[5, 12, 4.4], [12, 7, 3.4], [5, 3, 2.3]]) {
+        s.disc(x, y, r, '#d3f1ff');
+        puffOfSmoke(s.rect, shape, x, y, r, '#4a86b8');
+      }
+      return s.done();
+    }
+    if (shape === 'spark') {
+      s.rect(7, 4, 1, 11, colors[1]).rect(2, 9, 11, 1, colors[1]).rect(6, 8, 3, 3, colors[1]).dot(7, 9, colors[0]);
+      puffOfSmoke(s.rect, shape, 13, 4, 2, colors[2]);
+      puffOfSmoke(s.rect, shape, 13, 14, 2, colors[3]);
+    } else {
+      // oblak iz auspuha, koji viri dole desno
+      const cloud = [[10, 5, 3.4], [5, 11, 3.4], [4, 6, 3.4], [9, 9, 3.4], [11, 13, 2.4], [13, 9, 1.5]];
+      cloud.forEach(([x, y, r], i) => puffOfSmoke(s.rect, shape, x, y, r, colors[(colors.length > 4 ? cloud.length - 1 - i : i) % colors.length]));
+      s.rect(13, 14, 3, 2, TRIM.steelDark);
+    }
+    return s.outline(TRIM.line).done();
+  }
+
+  // Sličica robe na polici.
+  const icon = (shelf, item) => (shelf === 'paint' ? carIcon(item) : shelf === 'smoke' ? smokeIcon(item) : balloon(item.shape === 'star' || item.pattern === 'smile' ? '#ffd23f' : '#ff4f46', 5, item).canvas);
 
   // --- Priroda i selo -------------------------------------------------------
 
@@ -480,8 +615,8 @@ const Sprites = (() => {
   }
 
   return {
-    mix, dither, surface, puff, pack, CAR_SIZE,
-    wheel, carBody, balloon, cloud, range, roundTree, poplar, house, haystack, stork, sheep,
+    mix, dither, surface, puff, pack,
+    golf1, balloon, puffOfSmoke, icon, cloud, range, roundTree, poplar, house, haystack, stork, sheep,
     bird, paraglider, hotAirBalloon, plane, yeti, satellite, station, moon, parkingSign, text,
   };
 })();

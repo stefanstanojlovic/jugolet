@@ -1,6 +1,6 @@
 # Jugolet
 
-Igra pogađanja na srpskom, u pregledaču. Jugić vezan za balone leti u visinu, a diže ga svaki odgovor: što bi ga više ljudi reklo, to je let viši. Uzor je [Skyclimb](https://skyclimb.io/), a kod, crteži, zvuk i pitanja su napravljeni od nule.
+Igra pogađanja na srpskom, u pregledaču. Stari golf vezan za balone leti u visinu, a diže ga svaki odgovor: što bi ga više ljudi reklo, to je let viši. Uzor je [Skyclimb](https://skyclimb.io/), a kod, crteži, zvuk i pitanja su napravljeni od nule.
 
 **Igraj: <https://stefanstanojlovic.github.io/jugolet/>**
 
@@ -24,7 +24,9 @@ Savršen let je 700 poena, odnosno 14 km.
 
 - **Dnevni let** je isti za sve i menja se u ponoć po beogradskom vremenu.
 - **Klasični let** se igra koliko god puta hoćeš.
-- **Beskrajni let** traje dok ne puknu tri balona ili dok jugić ne stigne do Meseca. Odgovor kojeg nema na spisku se tu ne prima.
+- **Beskrajni let** traje dok ne puknu tri balona ili dok golf ne stigne do Meseca. Odgovor kojeg nema na spisku se tu ne prima.
+
+Svaki metar leta je jedan dinar, najviše 20.000 po letu. Dinarima se u **garaži** otključavaju boje auta, baloni i dim iz auspuha. Postoje samo u igri i ne kupuju se pravim novcem.
 
 Table sa odgovorima su procena autora, a ne rezultat ankete. Tako piše i u igri.
 
@@ -46,7 +48,7 @@ Javni link radi preko GitHub Pages i osvežava se sam posle svakog `git push` na
 node --test
 ```
 
-Proveravaju pitanja, prepoznavanje odgovora, pravila, tok leta i čuvanje rezultata.
+Proveravaju pitanja, prepoznavanje odgovora, pravila, tok leta, garažu i čuvanje rezultata.
 
 ## Dodavanje pitanja
 
@@ -58,6 +60,15 @@ Svaka kategorija je jedan fajl u `js/questions`, a oblik pitanja je opisan na vr
 
 Dnevni let ide redom kroz spisak, pa nova pitanja mogu da promene i današnji let. Zato je izmene najbolje objaviti odmah posle ponoći.
 
+## Dodavanje robe u garažu
+
+Sve police su u `js/garage.js`, a oblik zapisa je opisan na vrhu tog fajla. Nova boja, balon ili dim je jedan red sa imenom, cenom i bojama.
+
+- **Nov oblik ili šara balona** se crta u `SHAPES` ili `PATTERNS` u `js/sprites.js`.
+- **Nov model auta** je objekat kao `golf1` u `js/sprites.js`: mere, točak i školjka. Scena uzima auto iz `car` na vrhu fajla `js/scene.js`, i ništa drugo ne mora da zna o njemu.
+
+`id` se posle objave ne menja, jer se po njemu pamti šta je igrač kupio.
+
 ## Gde je šta
 
 | Fajl | Čemu služi |
@@ -66,8 +77,9 @@ Dnevni let ide redom kroz spisak, pa nova pitanja mogu da promene i današnji le
 | `js/match.js` | prepoznaje ukucan odgovor |
 | `js/rules.js` | poeni, visina, zone, izbor pitanja, tekst za deljenje |
 | `js/session.js` | tok jednog leta |
-| `js/store.js` | rezultati i niz dana, sačuvani u pregledaču |
-| `js/sprites.js`, `js/world.js`, `js/scene.js` | crtanje jugića, pejzaža i leta |
+| `js/garage.js` | roba u garaži, cene, zarada i kupovina |
+| `js/store.js` | rezultati, niz dana i kupljena roba, sačuvani u pregledaču |
+| `js/sprites.js`, `js/world.js`, `js/scene.js` | crtanje auta, balona, pejzaža, garaže i leta |
 | `js/sound.js` | zvuk |
 | `js/game.js` | spaja sve sa stranicom |
 | `css/style.css` | izgled, prvo za računar, pa za telefone na dnu fajla |
