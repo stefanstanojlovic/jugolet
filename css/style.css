@@ -580,8 +580,8 @@ button { cursor: pointer; }
 .slip__label { margin: 0.75rem 0 0.375rem; font: 400 1.75rem/1.1 var(--display); }
 .slip__small { margin-top: 0.625rem; color: #5a5169; font-size: 1rem; line-height: 1.25; }
 
-.answer { border-top: 2px dashed #c9bfae; }
-.slip__list > :last-child .answer { border-bottom: 2px dashed #c9bfae; }
+.slip__list > li { border-top: 2px dashed #c9bfae; }
+.slip__list > :last-child { border-bottom: 2px dashed #c9bfae; }
 
 .answer summary {
   display: grid;
@@ -616,6 +616,17 @@ button { cursor: pointer; }
 .table li { display: grid; grid-template-columns: 1.4em 1fr auto; gap: 0.375rem; padding: 0.1875rem 0.375rem; break-inside: avoid; font-weight: 700; }
 .table .is-own { background: var(--yellow); color: var(--ink); }
 .table__own { padding-bottom: 0.75rem; font-weight: 700; }
+
+/* Odgovor koji igra nije prepoznala, sa dugmetom da se prijavi */
+.report { display: flex; gap: 0.75rem; align-items: center; justify-content: space-between; padding: 0.125rem 2px 0.5rem 3.75rem; color: #5a5169; line-height: 1.25; }
+.report span { overflow-wrap: anywhere; }
+.report__button { flex: none; min-height: 2rem; padding: 0.125rem 0.625rem; border: 0; background: #fff; box-shadow: 0 0 0 2px var(--ink); color: var(--ink); font: 700 1rem/1.2 var(--text); cursor: pointer; }
+.report__button:hover { background: var(--pale); }
+.report__button:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
+.report__button[aria-pressed='true'] { background: var(--green); color: #fff; }
+.report__button[aria-pressed='true']::before { content: '✓ '; }
+.slip__copy.report__status { margin: 0 0 0.625rem; }
+.report__status:empty { display: none; }
 
 [data-points='100'] { --tier: #2fa84f; }
 [data-points='64'] { --tier: #58a6ff; }

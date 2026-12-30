@@ -60,6 +60,8 @@ Svaka kategorija je jedan fajl u `js/questions`, a oblik pitanja je opisan na vr
 
 Dnevni let ide redom kroz spisak, pa nova pitanja mogu da promene i današnji let. Zato je izmene najbolje objaviti odmah posle ponoći.
 
+Na kraju leta igrač može da označi odgovor koji igra nije prepoznala. Dugme „Treba da važi” kopira pitanje, odgovor i `id` pitanja, pa se iz te poruke odmah vidi šta i gde treba dodati. Igra ništa ne šalje sama.
+
 ## Dodavanje robe u garažu
 
 Sve police su u `js/garage.js`, a oblik zapisa je opisan na vrhu tog fajla. Nova boja, balon ili dim je jedan red sa imenom, cenom i bojama. Boje nemaju policu u tabli, nego su kockice na postolju ispod auta, po sedam u redu.

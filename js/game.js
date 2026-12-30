@@ -35,6 +35,9 @@
   let zone = 0; // do koje zone je auto stigao u ovom letu
   let shownAt = 0; // kad je prikazan sadašnji deo stranice
 
+  let reports = []; // odgovori koje je igrač označio da treba da važe
+  const reportStatus = make('p', 'slip__copy report__status');
+
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
   const coins = (n) => `${Rules.withDots(n)} ${n === 1 ? 'coin' : 'coins'}`;
@@ -254,8 +257,9 @@
   function submit(event) {
     event.preventDefault();
     if (!clock) return;
-    const { accept, refuse } = Session.judge(session, input.value);
+    const { accept, refuse, unknown } = Session.judge(session, input.value);
     if (accept) return settle(accept);
+    if (unknown) Session.remember(session, input.value);
     Sound.play('refuse');
     hint(refuse, true);
     input.focus({ preventScroll: true });
@@ -382,8 +386,39 @@
     row.append(summary, table);
     if (answer.label && !answer.place) row.append(make('p', 'table__own', `Tvoj odgovor nije na tabli: ${answer.label}, ${points(answer.points)}.`));
     const item = make('li');
-    item.append(row);
+    item.append(row, ...Session.unrecognized(answer).map((text) => reportRow(question, text)));
     return item;
+  }
+
+  // Red ispod pitanja: odgovor koji igra nije prepoznala i dugme da se prijavi.
+  function reportRow(question, text) {
+    const row = make('div', 'report');
+    const button = make('button', 'report__button', 'Treba da važi');
+    const report = { question, text };
+    button.type = 'button';
+    button.setAttribute('aria-pressed', false);
+    button.setAttribute('aria-label', `Treba da važi: ${text}`);
+    button.addEventListener('click', () => {
+      const on = !reports.includes(report);
+      reports = on ? [...reports, report] : reports.filter((other) => other !== report);
+      button.setAttribute('aria-pressed', on);
+      row.after(reportStatus);
+      sendReports();
+    });
+    row.append(make('span', '', `Nije prepoznato: ${text}`), button);
+    return row;
+  }
+
+  // Svaki klik kopira sve što je do tada označeno, pa je na kraju dovoljna jedna poruka.
+  async function sendReports() {
+    Sound.play('click');
+    reportStatus.textContent = '';
+    if (!reports.length) return;
+    const count = reports.length;
+    const copied = count === 1 ? 'Kopirano! Pošalji poruku autoru igre.'
+      : `${Rules.plural(count, 'Kopiran je', 'Kopirana su', 'Kopirano je')} ${count} ${Rules.plural(count, 'odgovor', 'odgovora', 'odgovora')}. Pošalji poruku autoru igre.`;
+    await copy(Rules.reportText(reports), reportStatus, copied, 'Prijava odgovora');
+    $('live').textContent = reportStatus.textContent;
   }
 
   function showResult(record = false) {
@@ -401,6 +436,8 @@
     $('result-pay').textContent = `+${coins(session.earned ?? 0)}`;
     $('again').textContent = mode === 'daily' ? 'Klasični let' : 'Još jedan let';
     $('share-status').textContent = '';
+    reports = [];
+    reportStatus.textContent = '';
     $('answers').replaceChildren(...known.map(answerRow));
     show('result');
     $('result').scrollTop = 0;
@@ -421,14 +458,19 @@
         if (error.name === 'AbortError') return;
       }
     }
+    await copy(text, $('share-status'), 'Kopirano! Nalepi gde hoćeš.', 'Rezultat za deljenje');
+  }
+
+  // Kad pregledač ne da da se kopira, tekst se prikaže da ga igrač kopira sam.
+  async function copy(text, status, done, label) {
     try {
       await navigator.clipboard.writeText(text);
-      $('share-status').textContent = 'Kopirano! Nalepi gde hoćeš.';
+      status.textContent = done;
     } catch {
       const area = make('textarea', '', text);
       area.readOnly = true;
-      area.setAttribute('aria-label', 'Rezultat za deljenje');
-      $('share-status').replaceChildren('Kopiraj rezultat odavde:', area);
+      area.setAttribute('aria-label', label);
+      status.replaceChildren('Kopiraj odavde:', area);
       area.select();
     }
   }

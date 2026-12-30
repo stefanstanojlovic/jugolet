@@ -46,6 +46,24 @@ test('u beskrajnom letu nepoznat odgovor ne prolazi ni iz drugog puta', () => {
   assert.ok(Session.judge(session, 'qwertyuiop').refuse);
 });
 
+test('neprepoznati odgovori se pamte za prijavu, bez ponavljanja', () => {
+  const session = daily();
+  assert.equal(Session.judge(session, 'qwertyuiop').unknown, true);
+  for (const text of ['qwertyuiop', ' zxcvbnm ', 'ZXCVBNM']) Session.remember(session, text);
+  Session.answer(session, { label: 'zxcvbnm', points: 4, place: null });
+  assert.deepEqual([...Session.unrecognized(session.answers[0])], ['qwertyuiop', 'zxcvbnm']);
+
+  Session.answer(session, { label: 'x', points: 64, place: 2 }); // novo pitanje kreće od nule
+  assert.equal('missed' in session.answers[1], false);
+  assert.equal(Session.unrecognized(session.answers[1]).length, 0);
+
+  // prežive čuvanje, a pokvaren zapis ne smeta
+  const again = daily(JSON.parse(JSON.stringify(session.answers)));
+  assert.equal(Session.unrecognized(again.answers[0]).length, 2);
+  assert.equal(Session.unrecognized({ id: 'x', points: 0, missed: 'abc' }).length, 0);
+  assert.equal(Session.unrecognized({ id: 'x', points: 0, missed: [null, 5] }).length, 0);
+});
+
 test('prazno polje traži odgovor', () => {
   assert.match(Session.judge(daily(), '  ').refuse, /preskoči/);
 });

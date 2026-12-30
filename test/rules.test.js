@@ -108,6 +108,12 @@ test('tekst za deljenje ne otkriva odgovore', () => {
   assert.ok(!text.includes('tajna'));
 });
 
+test('prijava odgovora nosi pitanje, odgovor i id', () => {
+  const question = { id: 'more', text: 'Navedi nešto što se nosi na more.' };
+  assert.equal(Rules.reportText([{ question, text: 'ležaljka' }]),
+    'Jugolet, ovo treba da važi:\n- Navedi nešto što se nosi na more. „ležaljka” [more]');
+});
+
 test('adresa se deli samo sa javnog linka', () => {
   const link = (address) => Rules.publicLink(new URL(address));
   assert.equal(link('https://jugolet.rs/'), 'jugolet.rs');

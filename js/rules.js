@@ -166,9 +166,14 @@ const Rules = (() => {
     return [title, result, ZONES[zoneIndexFor(meters)].name, squares, link].filter(Boolean).join('\n');
   }
 
+  // Poruka za autora igre: odgovori koje igra nije prepoznala, a igrač misli da treba.
+  // Oznaka na kraju reda je id pitanja, da se lako nađe u js/questions.
+  const reportText = (reports) =>
+    ['Jugolet, ovo treba da važi:', ...reports.map(({ question, text }) => `- ${question.text} „${text}” [${question.id}]`)].join('\n');
+
   return {
     SECONDS, PER_GAME, LIVES, TIERS, ZONES, FIRST_DAY,
     tierFor, altitudeFor, zoneIndexFor, formatAltitude, withDots, plural,
-    belgradeNow, daysBetween, dailyNumber, dailySet, classicSet, endlessQueue, publicLink, shareText, randomFrom, shuffle,
+    belgradeNow, daysBetween, dailyNumber, dailySet, classicSet, endlessQueue, publicLink, shareText, reportText, randomFrom, shuffle,
   };
 })();
