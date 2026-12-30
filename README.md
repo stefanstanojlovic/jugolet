@@ -42,13 +42,13 @@ Igra je onda na <http://localhost:4173>. Nema pripreme ni prevođenja koda: na s
 
 Javni link radi preko GitHub Pages i osvežava se sam posle svakog `git push` na granu `prva-verzija`, obično za minut ili dva.
 
-Pre objave, posle svake izmene u `js` ili `css`, pokreni:
+Svaka objava ima broj. Dodaj nov red na vrh spiska u `IZMENE.md`, pa pokreni:
 
 ```sh
 node tools/version.js
 ```
 
-To osveži oznake verzije u `index.html`, da igrači odmah dobiju nov kod umesto onog iz keša. Test ne prolazi ako se to zaboravi.
+To upiše broj verzije koji piše dole levo u igri i osveži oznake fajlova u `index.html`, da igrači odmah dobiju nov kod umesto onog iz keša. Test ne prolazi ako se to zaboravi.
 
 ## Testovi
 

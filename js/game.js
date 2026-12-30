@@ -119,6 +119,7 @@
     for (const id of ['odometer', 'pips', 'quit']) $(id).hidden = !playing;
     $('how').hidden = $('stats-open').hidden = view !== 'home';
     $('account-open').hidden = view !== 'home' || !Cloud.ready;
+    $('version').hidden = view !== 'home';
     Scene.setStage(playing ? 'play' : ['stats', 'pick', 'tasks', 'account'].includes(view) ? 'home' : view);
     Scene.setRuler(playing);
     Sound.background(playing ? 'sky' : ['home', 'pick', 'tasks', 'stats', 'account'].includes(view) ? 'village' : null);
