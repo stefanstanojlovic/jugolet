@@ -1,6 +1,6 @@
 # Jugolet
 
-Igra pogađanja na srpskom, u pregledaču. Stari golf vezan za balone leti u visinu, a diže ga svaki odgovor: što bi ga više ljudi reklo, to je let viši. Uzor je [Skyclimb](https://skyclimb.io/), a kod, crteži, zvuk i pitanja su napravljeni od nule.
+Igra pogađanja na srpskom, u pregledaču. Jugić vezan za balone leti u visinu, a diže ga svaki odgovor: što bi ga više ljudi reklo, to je let viši. Uzor je [Skyclimb](https://skyclimb.io/), a kod, crteži, zvuk i pitanja su napravljeni od nule.
 
 **Igraj: <https://stefanstanojlovic.github.io/jugolet/>**
 
@@ -24,9 +24,9 @@ Savršen let je 700 poena, odnosno 14 km.
 
 - **Dnevni let** je isti za sve i menja se u ponoć po beogradskom vremenu.
 - **Klasični let** se igra koliko god puta hoćeš.
-- **Beskrajni let** traje dok ne puknu tri balona ili dok golf ne stigne do Meseca. Odgovor kojeg nema na spisku se tu ne prima.
+- **Beskrajni let** traje dok ne puknu tri balona ili dok jugić ne stigne do Meseca. Odgovor kojeg nema na spisku se tu ne prima.
 
-Svaki metar leta je jedan dinar, najviše 20.000 po letu. Dinarima se u **garaži** otključavaju boje auta, baloni i dim iz auspuha. Postoje samo u igri i ne kupuju se pravim novcem.
+Svaki metar leta je jedan dinar, najviše 20.000 po letu. Dinarima se u **garaži** otključavaju modeli auta, boje, baloni i dim iz auspuha. Početni auto je jugo, a prvi skin je Golf 1. Dinari postoje samo u igri i ne kupuju se pravim novcem.
 
 Table sa odgovorima su procena autora, a ne rezultat ankete. Tako piše i u igri.
 
@@ -65,7 +65,7 @@ Dnevni let ide redom kroz spisak, pa nova pitanja mogu da promene i današnji le
 Sve police su u `js/garage.js`, a oblik zapisa je opisan na vrhu tog fajla. Nova boja, balon ili dim je jedan red sa imenom, cenom i bojama.
 
 - **Nov oblik ili šara balona** se crta u `SHAPES` ili `PATTERNS` u `js/sprites.js`.
-- **Nov model auta** je objekat kao `golf1` u `js/sprites.js`: mere, točak i školjka. Scena uzima auto iz `car` na vrhu fajla `js/scene.js`, i ništa drugo ne mora da zna o njemu.
+- **Nov model auta** je red na prvoj polici i crtež pod istim `id` u `cars` u `js/sprites.js`: mere, felna i karoserija. Boje, police, let i tekstovi ga onda sami preuzmu.
 
 `id` se posle objave ne menja, jer se po njemu pamti šta je igrač kupio.
 

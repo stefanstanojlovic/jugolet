@@ -614,18 +614,19 @@ button { cursor: pointer; }
 [data-points='0'] { --tier: #cfc8d8; }
 .pip[data-points] { background: var(--tier); }
 
-/* --- Garaža: tri police, a dole ono što se gleda --- */
+/* --- Garaža: police jedna ispod druge, a dole ono što se gleda --- */
 
-.garage { overflow: hidden; padding-inline: 0; }
+.garage { --icon: var(--u); overflow: hidden; padding-inline: 0; }
 .garage > * { padding-inline: 1.5rem; }
 .garage__head { display: grid; grid-template-columns: 1fr auto; align-items: center; }
 .garage__head h2 { font: 400 3rem/0.9 var(--display); }
 .garage__rule { font-weight: 700; line-height: 1.2; }
 .garage__money { grid-area: 1 / 2 / span 2; padding: 0 0.75rem 0.125rem; background: var(--ink); color: var(--yellow); font: 400 1.875rem/1.25 var(--display); }
-.garage__shelves { flex: 0 1 auto; min-height: 0; padding-bottom: 0.75rem; overflow: hidden auto; scrollbar-color: #a89c8a transparent; scrollbar-width: thin; }
+.garage__shelves { display: grid; grid-template-columns: 4.25rem 1fr; gap: 0.5rem; align-items: center; flex: 0 1 auto; min-height: 0; padding-block: 0.625rem 0.5rem; overflow: hidden auto; scrollbar-color: #a89c8a transparent; scrollbar-width: thin; }
 
-.shelf__name { margin: 0.375rem 0; font: 400 1.5rem/1.1 var(--display); }
-.shelf { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem; margin-inline: 2px; }
+.shelf__name { font: 400 1.5rem/1.1 var(--display); }
+.shelf { display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.375rem; margin-inline: 2px; }
+.shelf--car { grid-template-columns: repeat(3, 1fr); }
 
 .ware {
   display: grid;
@@ -637,15 +638,21 @@ button { cursor: pointer; }
   box-shadow: 0 0 0 2px var(--ink);
 }
 
-.ware canvas { width: calc(var(--u) * 17); height: calc(var(--u) * 18); object-fit: cover; object-position: top; image-rendering: pixelated; }
-.ware__price { justify-self: stretch; padding-bottom: 0.1875rem; font: 400 1.25rem/1.1 var(--display); }
+.ware canvas { width: calc(var(--icon) * 17); height: calc(var(--icon) * 18); object-fit: cover; object-position: top; image-rendering: pixelated; }
+.ware span { justify-self: stretch; padding-bottom: 0.1875rem; font: 400 1.125rem/1.2 var(--display); }
+.shelf--paint canvas { height: calc(var(--icon) * 13); object-position: 0 60%; }
+
+/* Modeli imaju širu sličicu, sa celim autom i imenom */
+.shelf--car .ware { grid-template-columns: 1fr auto; }
+.shelf--car canvas { grid-column: 1 / -1; width: auto; max-width: 100%; height: 68px; margin: -8px 0 -4px; object-position: 0 0; }
+.shelf--car span { padding-inline: 0.5rem; font-size: 1.25rem; text-align: left; }
 .ware.is-locked { background: #eee4d0; }
 .ware.is-used .ware__price { background: var(--green); color: #fff; }
 .ware:hover { background: var(--pale); }
 .ware[aria-pressed='true'] { background: var(--yellow); box-shadow: 0 0 0 4px var(--ink); }
 .ware:focus-visible { outline: 3px solid var(--blue); outline-offset: 4px; }
 
-.garage__foot { padding-top: 0.625rem; border-top: 2px dashed #c9bfae; }
+.garage__foot { padding-top: 0.5rem; border-top: 2px dashed #c9bfae; }
 .garage__foot p { display: flex; flex-wrap: wrap; gap: 0 0.75rem; align-items: baseline; margin-bottom: 0.625rem; font-weight: 700; }
 .garage__name { font: 400 1.75rem/1 var(--display); }
 .garage .question__buttons { margin-inline: var(--u); }
@@ -708,7 +715,13 @@ button { cursor: pointer; }
   .way--garage { right: max(0.5rem, env(safe-area-inset-right)); left: auto; padding-bottom: 1.5rem; }
   .way--garage .way__plate { padding: 0.25rem 1.25rem 0.375rem 0.625rem; }
   .way--garage .way__name { font-size: 1.75rem; }
-  .ware__price { font-size: 1.125rem; }
+  .garage { --icon: calc(var(--u) * 2 / 3); }
+  .garage__shelves { display: block; padding-top: 0; }
+  .shelf__name { margin: 0.375rem 0; }
+  .shelf { grid-template-columns: repeat(auto-fill, minmax(2.875rem, 1fr)); }
+  .shelf--car { grid-template-columns: repeat(auto-fill, minmax(7.75rem, 1fr)); }
+  .garage .question__buttons { grid-template-columns: auto 1fr; gap: 0.75rem; }
+  .garage .button { padding-inline: 0.75rem; }
   .garage__rule { display: none; }
   #app:not([data-view='flight']) :is(.odometer, .pips), .question__top { display: none; }
   .board { top: var(--top); padding: 0.875rem 1.25rem 1.25rem; }
@@ -804,10 +817,7 @@ button { cursor: pointer; }
   .question__hint { margin: 0.375rem 0 0.625rem; line-height: 1.2; }
   .question input { height: 3rem; }
   .clock { width: 3.25rem; height: 3.25rem; }
-  .garage { padding-block: 0.75rem 1rem; }
-  .ware canvas { width: calc(var(--u) * 17 * 2 / 3); height: calc(var(--u) * 18 * 2 / 3); }
-  .ware__price { font-size: 1.125rem; }
-  .garage__foot { padding-top: 0.5rem; }
+  .garage { --icon: calc(var(--u) * 2 / 3); padding-block: 0.75rem 1rem; }
   .garage__foot p { margin-bottom: 0.5rem; }
 }
 
@@ -815,7 +825,10 @@ button { cursor: pointer; }
 @media (max-aspect-ratio: 5/4) and (max-width: 599px) {
   .way--garage { padding-bottom: 4.5rem; }
   .way--garage::before { left: 4rem; height: 5rem; }
-  .shelf { grid-template-columns: repeat(4, 1fr); }
+  .garage__shelves { display: block; padding-top: 0; }
+  .shelf__name { margin: 0.375rem 0; }
+  .shelf { grid-template-columns: repeat(4, 1fr); gap: 0.5rem; }
+  .shelf--car { grid-template-columns: repeat(2, 1fr); }
   .garage__foot p { display: grid; } /* šala uvek ide u svoj red, pa visina ne skače */
   .garage .question__buttons { grid-template-columns: auto 1fr; gap: 0.75rem; }
   .garage .button { padding-inline: 0.75rem; font-size: clamp(1.25rem, 5.6vw, 1.75rem); }
@@ -826,6 +839,7 @@ button { cursor: pointer; }
 }
 
 @media (max-width: 359px) {
+  .shelf--car { gap: 0.25rem; }
   .link { padding: 0.375rem 0.625rem; font-size: 1.375rem; }
   .way__plate { padding-inline: 0.75rem 2rem; }
   .way__name { font-size: 1.75rem; }

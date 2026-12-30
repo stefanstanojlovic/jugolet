@@ -6,12 +6,15 @@ const plain = (value) => JSON.parse(JSON.stringify(value));
 const fresh = () => Store.read('');
 const shelf = (id) => Garage.SHELVES.find((one) => one.id === id);
 const ware = (id) => Garage.SHELVES.flatMap((one) => one.items).find((item) => item.id === id);
+const drawing = (canvas) => Buffer.from(canvas.pixels).toString('base64');
+const allDifferent = (list) => new Set(list).size === list.length;
 
 test('na svakoj polici je tačno jedan besplatan komad i stoji prvi, a cene rastu', () => {
   for (const { id, items } of Garage.SHELVES) {
     assert.deepEqual(plain(items.flatMap((item, i) => (item.price ? [] : [i]))), [0], id);
     for (let i = 1; i < items.length; i++) assert.ok(items[i].price >= items[i - 1].price, `${id}: ${items[i].name}`);
     for (const item of items) assert.ok(item.name && item.note && Number.isInteger(item.price), `${id}: ${item.id}`);
+    for (const item of items) assert.ok(item.note.length <= 34, `${id}: poruka „${item.note}” ne staje u jedan red na malom telefonu`);
   }
 });
 
@@ -21,13 +24,42 @@ test('id robe se ne ponavlja ni na različitim policama', () => {
 });
 
 test('svaki komad ima svoj crtež, različit od ostalih na polici', () => {
-  for (const { id, items } of Garage.SHELVES) {
-    const drawn = items.map((item) => Buffer.from(Sprites.icon(id, item).pixels).toString('base64'));
-    assert.equal(new Set(drawn).size, items.length, id);
+  const look = Garage.look(fresh());
+  for (const { id, items } of Garage.SHELVES) assert.ok(allDifferent(items.map((item) => drawing(Sprites.icon(id, item, look)))), id);
+  assert.ok(allDifferent(shelf('balloons').items.map((item) => drawing(Sprites.balloon('#3fb4ff', 7, item).canvas))));
+});
+
+test('svaki model je nacrtan, stoji na točkovima i može da se ofarba u svaku boju', () => {
+  assert.deepEqual(Object.keys(Sprites.cars).sort(), plain(shelf('car').items.map(({ id }) => id)).sort());
+  for (const [id, car] of Object.entries(Sprites.cars)) {
+    for (const [x, y] of car.wheels) assert.ok(x >= 0 && x + 11 <= car.width && y + 10 === car.bottom, `${id}: točkovi`);
+    for (const point of ['roof', 'exhaust', 'hood', 'lamp']) {
+      const [x, y] = car[point];
+      assert.ok(x >= 0 && x < car.width && y >= 0 && y < car.height, `${id}: ${point}`);
+    }
+    assert.ok(allDifferent(shelf('paint').items.map(({ tones }) => drawing(Sprites.carBody(car, tones, false)))), id);
   }
-  for (const { id, tones } of shelf('paint').items) assert.ok(Sprites.golf1.body(tones, false).pixels.some(Boolean), id);
-  const bunch = shelf('balloons').items.map((item) => Buffer.from(Sprites.balloon('#3fb4ff', 7, item).canvas.pixels).toString('base64'));
-  assert.equal(new Set(bunch).size, bunch.length);
+});
+
+test('početni auto je jugo, a prvi skin je Golf 1', () => {
+  const data = { ...fresh(), money: ware('golf1').price };
+  assert.equal(Garage.look(data).car.id, 'jugo');
+  assert.equal(shelf('car').items[1].id, 'golf1');
+  assert.equal(Garage.buy(data, shelf('car'), ware('golf1')), true);
+  assert.equal(Garage.look(data).car.id, 'golf1');
+  assert.equal(data.money, 0);
+  Garage.use(data, shelf('car'), ware('jugo'));
+  assert.equal(Garage.look(data).car.id, 'jugo', 'na jugića se uvek može nazad');
+});
+
+test('tekstovi pominju auto koji se vozi', () => {
+  const data = { ...fresh(), money: ware('golf1').price };
+  assert.equal(Garage.withCar(data, 'Ovde {auto} obično prokuva.'), 'Ovde jugić obično prokuva.');
+  assert.equal(Garage.withCar(data, '{Auto} je zakašljao i stao.'), 'Jugić je zakašljao i stao.');
+  Garage.buy(data, shelf('car'), ware('golf1'));
+  assert.equal(Garage.withCar(data, '{Auto} je zakašljao i stao.'), 'Golf je zakašljao i stao.');
+  for (const { name, note } of Rules.ZONES) assert.doesNotMatch(Garage.withCar(data, note), /[{}]/, name);
+  for (const { id, nick } of shelf('car').items) assert.match(nick, /^\p{Ll}/u, id);
 });
 
 test('svaki metar je dinar, ali jedan let donosi najviše 20.000', () => {
@@ -79,7 +111,7 @@ test('pokvaren zapis garaže ne obara igru', () => {
     const data = Store.read(JSON.stringify(broken));
     assert.ok(Number.isInteger(data.money) && data.money >= 0);
     assert.ok(data.owned.length <= 1);
-    assert.deepEqual(plain(Object.values(Garage.look(data)).map((item) => item.id)), ['crvena', 'obicni', 'obican']);
+    assert.deepEqual(plain(Object.values(Garage.look(data)).map((item) => item.id)), ['jugo', 'crvena', 'obicni', 'obican']);
   }
 });
 

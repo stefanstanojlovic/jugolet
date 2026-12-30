@@ -4,6 +4,8 @@
 // autu dok se ne izabere druga. `id` se posle objave ne menja, jer se po njemu
 // pamti šta je igrač kupio.
 //
+// - auto: `id` je i ključ crteža u Sprites.cars, a `nick` ime za tekstove igre, u
+//   muškom rodu, jer piše i „jugić je zakašljao”.
 // - boja: `tones` su odsjaj, boja, senka, rub i, ako treba, sjaj preko vrata. Tri
 //   takva spiska boje posebno školjku, vrata i prednji deo.
 // - baloni: `shape` je oblik, `pattern` šara, a `color` stalna boja. Bez nje balon
@@ -14,11 +16,17 @@ const Garage = (() => {
 
   const SHELVES = [
     {
-      id: 'paint', name: 'Boja auta', items: [
+      id: 'car', name: 'Auto', items: [
+        { id: 'jugo', name: 'Jugo', nick: 'jugić', price: 0, note: 'Staklo greje ruke dok ga guraš.' },
+        { id: 'golf1', name: 'Golf 1', nick: 'golf', price: 15000, note: 'Iz Nemačke, vozio ga penzioner.' },
+      ],
+    },
+    {
+      id: 'paint', name: 'Boja', items: [
         { id: 'crvena', name: 'Crvena', price: 0, note: 'Fabrička. Još se sjaji.', tones: ['#ff7560', '#e23a33', '#b2212f', '#8a1628'] },
         { id: 'bela', name: 'Bela', price: 4000, note: 'Vidi se svaka mušica.', tones: ['#ffffff', '#eef1f7', '#c2cadd', '#8d97b4'] },
         { id: 'plava', name: 'Plava', price: 4000, note: 'Na vedrom nebu te niko ne vidi.', tones: ['#7cc0ff', '#2f7be6', '#2258b6', '#183c82'] },
-        { id: 'zelena', name: 'Zelena', price: 6000, note: 'Kao u katalogu iz 1978.', tones: ['#d6e68f', '#a5c25c', '#7a994a', '#50693a'] },
+        { id: 'zelena', name: 'Zelena', price: 6000, note: 'Kao u katalogu iz 1983.', tones: ['#d6e68f', '#a5c25c', '#7a994a', '#50693a'] },
         { id: 'crna', name: 'Crna', price: 10000, note: 'Leti je unutra pedeset stepeni.', tones: ['#7d7995', '#45425a', '#312e42', '#211e2c'] },
         {
           id: 'otpad', name: 'S otpada', price: 15000, note: 'Svaki deo je od drugog auta.',
@@ -39,7 +47,7 @@ const Garage = (() => {
       ],
     },
     {
-      id: 'smoke', name: 'Dim iz auspuha', items: [
+      id: 'smoke', name: 'Dim', items: [
         { id: 'obican', name: 'Običan', price: 0, note: 'Malo dima, malo pare.', colors: ['#f2eef6', '#cfc8dc'] },
         { id: 'dizel', name: 'Dizel', price: 3000, note: 'Tehnički prošao. Jedva.', colors: ['#3a3544', '#57516a', '#2a2632'] },
         { id: 'ulje', name: 'Plavi dim', price: 5000, note: 'Troši ulje. Puno ulja.', colors: ['#6f95e6', '#b6cdf7', '#8fb4f0'] },
@@ -82,5 +90,11 @@ const Garage = (() => {
   // Izgled za scenu, po jedan komad sa svake police.
   const look = (data) => Object.fromEntries(SHELVES.map((shelf) => [shelf.id, inUse(data, shelf)]));
 
-  return { SHELVES, PER_FLIGHT, earn, owns, inUse, use, buy, look };
+  // Umesto {auto} ili {Auto} u tekst upisuje ono što se vozi: jugić, golf...
+  function withCar(data, text) {
+    const { nick } = look(data).car;
+    return text.replace('{auto}', nick).replace('{Auto}', nick[0].toUpperCase() + nick.slice(1));
+  }
+
+  return { SHELVES, PER_FLIGHT, earn, owns, inUse, use, buy, look, withCar };
 })();

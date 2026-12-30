@@ -13,14 +13,15 @@
     16: { x: -22, y: 22, sign: '2' }, 8: { x: -22, y: -22, sign: '1' }, 4: { x: 0, y: 0, sign: 'L' }, 0: { x: 0, y: 0, sign: '–' },
   };
 
+  // {auto} je ime onoga što se vozi, jugić ili neki drugi model iz garaže.
   const COMMENTS = {
     100: ['Prvo što svima padne na pamet.', 'Gas do daske!', 'Pun pogodak, bolje ne može.', 'Baloni su oduševljeni.'],
-    64: ['Odličan odgovor, golf vuče.', 'Malo fali do pete.', 'Skoro na samom vrhu table.'],
+    64: ['Odličan odgovor, {auto} vuče.', 'Malo fali do pete.', 'Skoro na samom vrhu table.'],
     32: ['Na tabli je, ide se dalje.', 'Solidno, motor prede.', 'Može i brže, ali leti se.'],
     16: ['Nije na tabli, ali ima smisla.', 'Baloni vuku, motor se nećka.', 'Čulo se i to, ali ređe.'],
-    8: ['Retko ko bi se toga setio.', 'Originalno. Malo previše.', 'Golf se jedva pomerio.'],
+    8: ['Retko ko bi se toga setio.', 'Originalno. Malo previše.', '{Auto} se jedva pomerio.'],
     4: ['Hrabro, ali usamljeno.', 'Ovo je samo tvoje.'],
-    0: ['Motor je stao, baloni čekaju.', 'Golf je zakašljao i stao.'],
+    0: ['Motor je stao, baloni čekaju.', '{Auto} je zakašljao i stao.'],
   };
 
   const data = Store.load();
@@ -37,6 +38,7 @@
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
   const dinars = (n) => `${Rules.withDots(n)} din`;
+  const withCar = (text) => Garage.withCar(data, text);
   const points = (n) => `${n} ${Rules.plural(n, 'poen', 'poena', 'poena')}`;
   const today = () => Rules.dailyNumber(Rules.belgradeNow().day);
 
@@ -311,7 +313,7 @@
     if (now <= zone || app.dataset.view !== 'flight') return;
     zone = now;
     $('zone-name').textContent = Rules.ZONES[now].name;
-    $('zone-note').textContent = Rules.ZONES[now].note;
+    $('zone-note').textContent = withCar(Rules.ZONES[now].note);
     $('zone').hidden = false;
   }
 
@@ -328,7 +330,7 @@
     const reached = Rules.zoneIndexFor(outcome.to);
     $('verdict-zone').hidden = reached <= Rules.zoneIndexFor(outcome.from);
     $('verdict-zone-name').textContent = Rules.ZONES[reached].name;
-    $('verdict-zone-note').textContent = Rules.ZONES[reached].note;
+    $('verdict-zone-note').textContent = withCar(Rules.ZONES[reached].note);
     zone = reached;
 
     const height = Rules.formatAltitude(outcome.to);
@@ -337,13 +339,13 @@
     $('verdict-answer').textContent = outcome.label ?? 'Bez odgovora';
     $('verdict-points').textContent = outcome.points ? `+${outcome.points}` : '';
     $('verdict-note').textContent = outcome.popped ? (session.lives ? `Pukao je balon. ${balloons}` : 'Pukao je i poslednji balon.')
-      : outcome.restored ? 'Peta brzina vraća balon!' : pick(COMMENTS[outcome.points]);
+      : outcome.restored ? 'Peta brzina vraća balon!' : withCar(pick(COMMENTS[outcome.points]));
     $('next').textContent = outcome.over ? 'Kraj leta' : 'Dalje';
     $('zone').hidden = true;
     show('verdict');
     $('next').focus({ preventScroll: true });
     Sound.play(outcome.points);
-    $('live').textContent = `${gear}, ${points(outcome.points)}. Golf je na ${height}.`;
+    $('live').textContent = withCar(`${gear}, ${points(outcome.points)}. {Auto} je na ${height}.`);
   }
 
   function next() {
@@ -403,7 +405,7 @@
     $('result').scrollTop = 0;
     if (mode === 'daily' && !Scene.moving) Scene.jumpTo(meters);
     $('again').focus({ preventScroll: true });
-    $('live').textContent = `Kraj leta. Golf je stigao do ${Rules.formatAltitude(meters)}.${session.earned ? ` Zarada je ${dinars(session.earned)}.` : ''}`;
+    $('live').textContent = withCar(`Kraj leta. {Auto} je stigao do ${Rules.formatAltitude(meters)}.${session.earned ? ` Zarada je ${dinars(session.earned)}.` : ''}`);
   }
 
   async function share() {
@@ -438,12 +440,13 @@
 
   function buildShelves() {
     for (const shelf of Garage.SHELVES) {
-      const list = make('ul', 'shelf');
+      const list = make('ul', `shelf shelf--${shelf.id}`);
       for (const item of shelf.items) {
         const button = make('button', 'ware');
         const price = make('span', 'ware__price');
         button.type = 'button';
-        button.append(Sprites.icon(shelf.id, item), price);
+        button.append(make('canvas'), price);
+        if (shelf.id === 'car') price.before(make('span', 'ware__name', item.name));
         button.addEventListener('click', () => tryOn(ware));
         const ware = { shelf, item, button, price };
         wares.push(ware);
@@ -455,11 +458,16 @@
     }
   }
 
+  // Izgled auta u garaži: sve što je izabrano, a preko toga komad koji se gleda.
+  const triedLook = () => ({ ...Garage.look(data), [tried.shelf.id]: tried.item });
+
   function drawGarage() {
+    const look = triedLook();
     for (const { shelf, item, button, price } of wares) {
       const own = Garage.owns(data, item);
       const used = item === Garage.inUse(data, shelf);
-      price.textContent = own ? (used ? 'na autu' : 'tvoje') : Rules.withDots(item.price);
+      button.firstChild.replaceWith(Sprites.icon(shelf.id, item, look));
+      price.textContent = !own ? Rules.withDots(item.price) : !used ? 'tvoje' : shelf.id === 'car' ? 'voziš' : 'na autu';
       button.setAttribute('aria-label', `${item.name}, ${own ? price.textContent : `${item.price} ${Rules.plural(item.price, 'dinar', 'dinara', 'dinara')}`}`);
       button.setAttribute('aria-pressed', item === tried.item);
       button.classList.toggle('is-locked', !own);
@@ -482,7 +490,7 @@
       Garage.use(data, ware.shelf, ware.item);
       Store.save(data);
     }
-    Scene.setLook({ ...Garage.look(data), [ware.shelf.id]: ware.item }, true);
+    Scene.setLook(triedLook(), true);
     Sound.play('click');
     drawGarage();
   }
@@ -531,7 +539,7 @@
       return finish();
     }
     if (session.mode === 'daily') return goHome(); // dnevni let je sačuvan i nastavlja se
-    $('leave-note').textContent = `Golf je na ${Rules.formatAltitude(Rules.altitudeFor(session.points))}. Ovaj let neće biti sačuvan.`;
+    $('leave-note').textContent = withCar(`{Auto} je na ${Rules.formatAltitude(Rules.altitudeFor(session.points))}. Ovaj let neće biti sačuvan.`);
     $('leave').returnValue = 'no';
     $('leave').showModal();
     $('stay').focus();

@@ -114,88 +114,187 @@ const Sprites = (() => {
     }
   }
 
-  // --- Golf 1 ---------------------------------------------------------------
+  // --- Auta -----------------------------------------------------------------
 
   const TRIM = {
     line: '#2a1022', glass: '#bfeaf2', glassDark: '#6fb7d1', shine: '#f4feff', black: '#2f2b3a', gray: '#5f5a73',
     lamp: '#fff0a8', lampOff: '#f3ecd2', orange: '#ffa02e', tail: '#e2312c', steel: '#cdd2e0', steelDark: '#7a7f97',
   };
 
-  // Jedan auto: mere u pikselima i crtanje delova. Drugi model je još jedan ovakav
-  // objekat, a scena ne mora da zna koji vozi.
-  const golf1 = {
-    width: 64, height: 34,
-    bottom: 31, // dno točkova
-    wheels: [[9, 21], [44, 21]], // gornji levi ugao svakog točka
-    roof: [27, 4], // tačka na nosaču za koju su vezani kanapi
-    exhaust: [2, 27],
-    hood: [51, 15],
-    lamp: [60, 20],
+  // Nijanse iz kojih je sastavljena svaka boja u garaži, tim redom.
+  const [LIGHT, BODY, DARK, DEEP, GLOSS] = [0, 1, 2, 3, 4];
 
-    wheel(turned) {
-      const s = surface(11, 11);
-      s.disc(5, 5, 4.5, TRIM.black).disc(5, 5, 2.4, TRIM.steel);
-      const slots = turned ? [[4, 4], [6, 4], [4, 6], [6, 6]] : [[5, 4], [4, 5], [6, 5], [5, 6]];
-      for (const [x, y] of slots) s.dot(x, y, TRIM.steelDark);
-      s.dot(5, 5, TRIM.black);
-      return s.outline(TRIM.line).done();
+  // Četkica za lim. Boja sa tri spiska nijansi posebno boji školjku, vrata i prednji
+  // deo, a `doors` kaže gde vrata počinju i gde se završavaju.
+  function brush(s, doors, tones) {
+    const parts = Array.isArray(tones[0]) ? tones : [tones, tones, tones];
+    return (y, x0, x1, shade) => {
+      for (let x = x0; x <= x1; x++) {
+        const color = parts[y < 16 || x < doors[0] ? 0 : x < doors[1] ? 1 : 2][shade];
+        if (color) s.dot(x, y, color); // sjaj nemaju sve boje
+      }
+    };
+  }
+
+  // Svaki model je jedan ovakav objekat: mere u pikselima, felna i karoserija. Ključ
+  // je `id` sa police u js/garage.js. Ostatak igre ne mora da zna šta se vozi.
+  const cars = {
+    jugo: {
+      width: 62, height: 34,
+      bottom: 31, // dno točkova
+      wheels: [[9, 21], [41, 21]], // gornji levi ugao svakog točka
+      doors: [23, 40],
+      roof: [24, 4], // tačka na nosaču za koju su vezani kanapi
+      exhaust: [4, 27],
+      hood: [48, 15],
+      lamp: [58, 20],
+
+      // čelična felna sa rupama
+      rim(s, x, y, turned) {
+        s.disc(x, y, 2.4, TRIM.steelDark).rect(x - 1, y - 1, 3, 3, TRIM.steel);
+        for (const [dx, dy] of turned ? [[-1, -1], [1, -1], [-1, 1], [1, 1]] : [[0, -2], [-2, 0], [2, 0], [0, 2]]) s.dot(x + dx, y + dy, TRIM.black);
+        s.dot(x, y, TRIM.steelDark);
+      },
+
+      draw(s, paint, lampOn) {
+        // kabina: ravan krov, kosa vrata gepeka i vetrobran
+        const left = (y) => [13, 12, 11, 10, 9, 9, 8, 7, 6][y - 7];
+        const right = (y) => [35, 37, 38, 39, 40, 41, 42, 43, 44][y - 7];
+        for (let y = 7; y < 16; y++) paint(y, left(y), right(y), BODY);
+        paint(7, 13, 35, LIGHT);
+        paint(8, 12, 27, LIGHT);
+        for (let y = 9; y < 15; y++) {
+          const glass = y < 11 ? TRIM.glass : TRIM.glassDark;
+          s.row(y, left(y) + 4 + (y > 10), 21, glass).row(y, 24, y + 24, glass);
+          s.row(y, right(y) - 1, right(y), y < 11 ? TRIM.shine : TRIM.glass); // vetrobran iz profila
+          s.dot(left(y), y, TRIM.glassDark); // zadnje staklo iz profila
+        }
+        s.line(17, 14, 21, 10, TRIM.shine).line(26, 14, 30, 10, TRIM.shine).line(28, 14, 31, 11, TRIM.shine);
+        s.dot(35, 12, '#2f9e55').row(13, 34, 36, '#2f9e55'); // jelkica na retrovizoru
+        s.rect(32, 9, 1, 6, TRIM.black); // trouglić u prozoru vrata
+        paint(15, 7, 12, DEEP); // žljeb ispod zadnjeg stuba
+
+        // karoserija: hauba koja blago pada, okomit nos i rep
+        for (let y = 16; y < 26; y++) paint(y, 5, y === 16 ? 47 : y === 17 ? 53 : 56, y < 21 ? BODY : y < 25 ? DARK : DEEP);
+        paint(16, 6, 47, LIGHT);
+        paint(17, 46, 53, LIGHT);
+        paint(18, 52, 55, LIGHT);
+        for (let y = 16; y < 25; y++) for (const x of [34, 35, 37]) paint(y, x + 16 - y, x + 16 - y, GLOSS);
+        for (const x of [23, 40]) for (let y = 16; y < 25; y++) paint(y, x, x, DEEP); // ivice vrata
+        s.row(21, 8, 53, TRIM.black); // lajsna u visini branika
+        s.row(18, 25, 27, TRIM.black); // kvaka
+        for (const y of [18, 19]) paint(y, 19, 20, DEEP); // čep rezervoara
+        s.rect(38, 13, 3, 3, TRIM.black); // retrovizor
+        s.row(16, 47, 48, TRIM.black); // usisnik na haubi
+        s.rect(42, 18, 2, 1, TRIM.orange); // migavac na blatobranu
+
+        // lukovi u boji auta; točkovi se crtaju preko njih
+        for (const x of [14, 46]) {
+          for (let y = 20; y < 26; y++) {
+            const half = Math.floor(Math.sqrt(6.6 ** 2 - (26 - y) ** 2));
+            paint(y, x - half, x + half, DEEP);
+          }
+          s.disc(x, 26, 5.7, TRIM.line);
+        }
+        s.clear(0, 26, 62, 8);
+
+        // svetla, branici, auspuh
+        s.rect(4, 17, 2, 4, TRIM.tail).row(17, 4, 5, TRIM.orange);
+        s.rect(53, 18, 1, 3, TRIM.black).rect(54, 18, 3, 3, lampOn ? TRIM.lamp : TRIM.lampOff).dot(54, 18, TRIM.shine);
+        s.rect(3, 21, 6, 3, TRIM.black).row(21, 3, 8, TRIM.gray);
+        s.rect(52, 21, 7, 3, TRIM.black).row(21, 52, 58, TRIM.gray);
+        s.rect(5, 26, 4, 1, TRIM.steelDark);
+
+        // krovni nosač za koji su vezani baloni
+        s.row(5, 16, 32, TRIM.steel);
+        for (const x of [17, 31]) s.dot(x, 6, TRIM.steelDark);
+      },
     },
 
-    // Boja je spisak nijansi: odsjaj, boja, senka i rub, a peta je sjaj preko vrata.
-    // Tri takva spiska boje posebno školjku, vrata i prednji deo.
-    body(tones, lampOn) {
-      const [shell, door, front] = Array.isArray(tones[0]) ? tones : [tones, tones, tones];
-      const s = surface(golf1.width, golf1.height);
-      const paint = (y, x0, x1, shade) => {
-        for (let x = x0; x <= x1; x++) s.dot(x, y, (y < 16 || x < 24 ? shell : x < 44 ? door : front)[shade]);
-      };
-      const [LIGHT, BODY, DARK, DEEP, GLOSS] = [0, 1, 2, 3, 4];
+    golf1: {
+      width: 64, height: 34,
+      bottom: 31,
+      wheels: [[9, 21], [44, 21]],
+      doors: [24, 44],
+      roof: [27, 4],
+      exhaust: [2, 27],
+      hood: [51, 15],
+      lamp: [60, 20],
 
-      // kabina: dug ravan krov, kos vetrobran i široka kosa stranica pozadi
-      const left = (y) => [13, 11, 10, 9, 8, 8, 7, 6, 5][y - 7];
-      const right = (y) => [37, 39, 40, 41, 42, 43, 44, 45, 46][y - 7];
-      for (let y = 7; y < 16; y++) paint(y, left(y), right(y), BODY);
-      paint(7, 13, 37, LIGHT);
-      paint(8, 12, 28, LIGHT);
-      for (let y = 9; y < 15; y++) {
-        const glass = y < 11 ? TRIM.glass : TRIM.glassDark;
-        s.row(y, [19, 18, 18, 17, 17, 16][y - 9], 24, glass).row(y, 27, y + 27, glass);
-        s.row(y, right(y) - 1, right(y), y < 11 ? TRIM.shine : TRIM.glass); // vetrobran iz profila
-        s.row(y, left(y), left(y) + 1, glass); // zadnje staklo iz profila
-      }
-      s.line(19, 14, 22, 11, TRIM.shine).line(29, 14, 33, 10, TRIM.shine).line(31, 14, 34, 11, TRIM.shine);
-      s.dot(38, 12, '#2f9e55').row(13, 37, 39, '#2f9e55'); // jelkica na retrovizoru
+      rim(s, x, y, turned) {
+        s.disc(x, y, 2.4, TRIM.steel);
+        for (const [dx, dy] of turned ? [[-1, -1], [1, -1], [-1, 1], [1, 1]] : [[0, -1], [-1, 0], [1, 0], [0, 1]]) s.dot(x + dx, y + dy, TRIM.steelDark);
+        s.dot(x, y, TRIM.black);
+      },
 
-      // karoserija: kratka hauba, okomit nos i rep
-      for (let y = 16; y < 26; y++) paint(y, 4, y === 16 ? 48 : y === 17 ? 55 : 58, y < 21 ? BODY : y < 25 ? DARK : DEEP);
-      paint(16, 5, 48, LIGHT);
-      paint(17, 47, 55, LIGHT);
-      paint(18, 54, 57, LIGHT);
-      if (door[GLOSS]) for (let y = 16; y < 25; y++) for (const x of [38, 39, 41]) paint(y, x + 16 - y, x + 16 - y, GLOSS);
-      s.row(19, 5, 57, TRIM.black); // lajsna celom dužinom
-      for (const x of [24, 44]) for (let y = 16; y < 25; y++) if (y !== 19) paint(y, x, x, DEEP); // ivice vrata
-      s.row(17, 27, 29, TRIM.black); // kvaka
-      s.rect(9, 17, 2, 2, TRIM.black); // čep rezervoara
-      s.rect(42, 13, 3, 3, TRIM.black); // retrovizor
+      draw(s, paint, lampOn) {
+        // kabina: dug ravan krov, kos vetrobran i široka kosa stranica pozadi
+        const left = (y) => [13, 11, 10, 9, 8, 8, 7, 6, 5][y - 7];
+        const right = (y) => [37, 39, 40, 41, 42, 43, 44, 45, 46][y - 7];
+        for (let y = 7; y < 16; y++) paint(y, left(y), right(y), BODY);
+        paint(7, 13, 37, LIGHT);
+        paint(8, 12, 28, LIGHT);
+        for (let y = 9; y < 15; y++) {
+          const glass = y < 11 ? TRIM.glass : TRIM.glassDark;
+          s.row(y, [19, 18, 18, 17, 17, 16][y - 9], 24, glass).row(y, 27, y + 27, glass);
+          s.row(y, right(y) - 1, right(y), y < 11 ? TRIM.shine : TRIM.glass); // vetrobran iz profila
+          s.row(y, left(y), left(y) + 1, glass); // zadnje staklo iz profila
+        }
+        s.line(19, 14, 22, 11, TRIM.shine).line(29, 14, 33, 10, TRIM.shine).line(31, 14, 34, 11, TRIM.shine);
+        s.dot(38, 12, '#2f9e55').row(13, 37, 39, '#2f9e55'); // jelkica na retrovizoru
 
-      // lukovi sa crnim rubom; točkovi se crtaju preko njih
-      for (const x of [14, 49]) s.disc(x, 26, 6.6, TRIM.black).disc(x, 26, 5.7, TRIM.line);
-      s.clear(0, 26, golf1.width, 8);
+        // karoserija: kratka hauba, okomit nos i rep
+        for (let y = 16; y < 26; y++) paint(y, 4, y === 16 ? 48 : y === 17 ? 55 : 58, y < 21 ? BODY : y < 25 ? DARK : DEEP);
+        paint(16, 5, 48, LIGHT);
+        paint(17, 47, 55, LIGHT);
+        paint(18, 54, 57, LIGHT);
+        for (let y = 16; y < 25; y++) for (const x of [38, 39, 41]) paint(y, x + 16 - y, x + 16 - y, GLOSS);
+        s.row(19, 5, 57, TRIM.black); // lajsna celom dužinom
+        for (const x of [24, 44]) for (let y = 16; y < 25; y++) if (y !== 19) paint(y, x, x, DEEP); // ivice vrata
+        s.row(17, 27, 29, TRIM.black); // kvaka
+        s.rect(9, 17, 2, 2, TRIM.black); // čep rezervoara
+        s.rect(42, 13, 3, 3, TRIM.black); // retrovizor
 
-      // svetla, branici, auspuh
-      s.rect(3, 17, 2, 4, TRIM.tail).row(17, 3, 4, TRIM.orange);
-      s.rect(55, 18, 4, 3, TRIM.black);
-      s.rect(56, 17, 2, 4, lampOn ? TRIM.lamp : TRIM.lampOff).rect(55, 18, 4, 2, lampOn ? TRIM.lamp : TRIM.lampOff).dot(56, 18, TRIM.shine);
-      s.rect(1, 21, 6, 3, TRIM.black).row(21, 1, 6, TRIM.gray);
-      s.rect(56, 21, 5, 3, TRIM.black).row(21, 56, 60, TRIM.gray).row(22, 58, 59, TRIM.orange);
-      s.rect(3, 26, 4, 1, TRIM.steelDark);
+        // lukovi sa crnim rubom
+        for (const x of [14, 49]) s.disc(x, 26, 6.6, TRIM.black).disc(x, 26, 5.7, TRIM.line);
+        s.clear(0, 26, 64, 8);
 
-      // krovni nosač za koji su vezani baloni
-      s.row(5, 20, 34, TRIM.steel);
-      for (const x of [21, 33]) s.dot(x, 6, TRIM.steelDark);
-      return s.outline(TRIM.line).done();
+        // okrugla svetla, branici, auspuh
+        s.rect(3, 17, 2, 4, TRIM.tail).row(17, 3, 4, TRIM.orange);
+        s.rect(55, 18, 4, 3, TRIM.black);
+        s.rect(56, 17, 2, 4, lampOn ? TRIM.lamp : TRIM.lampOff).rect(55, 18, 4, 2, lampOn ? TRIM.lamp : TRIM.lampOff).dot(56, 18, TRIM.shine);
+        s.rect(1, 21, 6, 3, TRIM.black).row(21, 1, 6, TRIM.gray);
+        s.rect(56, 21, 5, 3, TRIM.black).row(21, 56, 60, TRIM.gray).row(22, 58, 59, TRIM.orange);
+        s.rect(3, 26, 4, 1, TRIM.steelDark);
+
+        // krovni nosač za koji su vezani baloni
+        s.row(5, 20, 34, TRIM.steel);
+        for (const x of [21, 33]) s.dot(x, 6, TRIM.steelDark);
+      },
     },
   };
+
+  function drawBody(car, tones, lampOn) {
+    const s = surface(car.width, car.height);
+    car.draw(s, brush(s, car.doors, tones), lampOn);
+    return s.outline(TRIM.line);
+  }
+
+  function drawWheel(s, car, x, y, turned) {
+    s.disc(x, y, 5.5, TRIM.line).disc(x, y, 4.5, TRIM.black);
+    car.rim(s, x, y, turned);
+    return s;
+  }
+
+  const carBody = (car, tones, lampOn) => drawBody(car, tones, lampOn).done();
+  const carWheel = (car, turned) => drawWheel(surface(11, 11), car, 5, 5, turned).done();
+
+  // Ceo auto na jednoj sličici, za policu sa modelima.
+  function carPicture(car, tones) {
+    const s = drawBody(car, tones, false);
+    for (const [x, y] of car.wheels) drawWheel(s, car, x + 5, y + 5, false);
+    return s.done();
+  }
 
   // --- Baloni ---------------------------------------------------------------
 
@@ -336,8 +435,14 @@ const Sprites = (() => {
     return s.outline(TRIM.line).done();
   }
 
-  // Sličica robe na polici.
-  const icon = (shelf, item) => (shelf === 'paint' ? carIcon(item) : shelf === 'smoke' ? smokeIcon(item) : balloon(item.shape === 'star' || item.pattern === 'smile' ? '#ffd23f' : '#ff4f46', 5, item).canvas);
+  // Sličica robe na polici. Modeli su u boji koja je sada na autu, pa se vidi kakav
+  // će auto biti kad se izabere.
+  function icon(shelf, item, look) {
+    if (shelf === 'car') return carPicture(cars[item.id], look.paint.tones);
+    if (shelf === 'paint') return carIcon(item);
+    if (shelf === 'smoke') return smokeIcon(item);
+    return balloon(item.shape === 'star' || item.pattern === 'smile' ? '#ffd23f' : '#ff4f46', 5, item).canvas;
+  }
 
   // --- Priroda i selo -------------------------------------------------------
 
@@ -616,7 +721,7 @@ const Sprites = (() => {
 
   return {
     mix, dither, surface, puff, pack,
-    golf1, balloon, puffOfSmoke, icon, cloud, range, roundTree, poplar, house, haystack, stork, sheep,
+    cars, carBody, carWheel, balloon, puffOfSmoke, icon, cloud, range, roundTree, poplar, house, haystack, stork, sheep,
     bird, paraglider, hotAirBalloon, plane, yeti, satellite, station, moon, parkingSign, text,
   };
 })();

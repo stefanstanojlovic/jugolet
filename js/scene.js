@@ -3,7 +3,7 @@
 // Visina se na ekranu ne meri u metrima nego u koracima: svaka zona dobije
 // otprilike jedan ekran. Inače bi selo trajalo tri piksela, a svemir večno.
 const Scene = (() => {
-  const car = Sprites.golf1; // šta se vozi: mere i crtanje
+  let car; // šta se vozi: jedan od modela iz Sprites.cars
   const STEPS = [
     [0, 0], [40, 260], [300, 620], [900, 1000], [2000, 1400], [4500, 1900], [7500, 2400],
     [10000, 2900], [13000, 3400], [100000, 3950], [400000, 4500], [384400000, 5200],
@@ -131,8 +131,6 @@ const Scene = (() => {
       noise: Uint8Array.from({ length: 256 * 64 }, () => random() * 255),
     };
     art.carCanvas = document.createElement('canvas');
-    art.carCanvas.width = car.width;
-    art.carCanvas.height = car.height + 4;
     art.land = continents(random);
     dress();
   }
@@ -140,8 +138,11 @@ const Scene = (() => {
   // Auto i baloni u izgledu koji je izabran u garaži.
   function dress() {
     const { tones } = look.paint;
-    art.body = { off: car.body(tones, false), on: car.body(tones, true) };
-    art.wheels = [car.wheel(false), car.wheel(true)];
+    car = Sprites.cars[look.car.id];
+    art.body = { off: Sprites.carBody(car, tones, false), on: Sprites.carBody(car, tones, true) };
+    art.wheels = [Sprites.carWheel(car, false), Sprites.carWheel(car, true)];
+    art.carCanvas.width = car.width;
+    art.carCanvas.height = car.height + 4;
     art.inflated.clear();
   }
 
@@ -152,7 +153,9 @@ const Scene = (() => {
     dress();
     if (!show) return;
     if (before.balloons !== next.balloons) for (const balloon of balloons) balloon.age = 0; // naduvaju se ispočetka
-    if (before.paint !== next.paint && !calm) spray(next.paint.tones);
+    if (calm) return;
+    if (before.car !== next.car) spray(['#ffffff', '#cfc8dc']); // drugi auto izlazi iz oblaka dima
+    else if (before.paint !== next.paint) spray(next.paint.tones);
   }
 
   // Oblak boje oko auta, kao iz pištolja za farbanje.

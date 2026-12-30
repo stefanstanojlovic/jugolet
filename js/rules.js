@@ -25,11 +25,12 @@ const Rules = (() => {
     [800, 20000], [1000, 50000], [1200, 100000], [1600, 400000], [2500, 384400000],
   ];
 
+  // {auto} je ime onoga što se vozi, a upisuje ga Garage.withCar.
   const ZONES = [
     { from: 0, name: 'Seoski put', note: 'Rupa do rupe. Vreme je za poletanje.' },
     { from: 40, name: 'Iznad krošnji', note: 'Odavde se vidi čija je šljiva.' },
     { from: 300, name: 'Dolina', note: 'Reka, njive i nijedan semafor.' },
-    { from: 900, name: 'Planina', note: 'Ovde golf obično prokuva.' },
+    { from: 900, name: 'Planina', note: 'Ovde {auto} obično prokuva.' },
     { from: 2000, name: 'Oblaci', note: 'Magla bez maglenki.' },
     { from: 4500, name: 'Oluja', note: 'Brisači rade. Jedan.' },
     { from: 7500, name: 'Krov sveta', note: 'Lanci su u gepeku.' },
